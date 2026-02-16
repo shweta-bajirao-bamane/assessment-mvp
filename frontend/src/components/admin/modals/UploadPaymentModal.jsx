@@ -12,7 +12,7 @@ import {
   message,
   Empty,
 } from "antd";
-import { UploadOutlined } from "@ant-design/icons";
+import { FacebookFilled, UploadOutlined } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
 import dayjs from "dayjs";
 
@@ -20,6 +20,7 @@ import { fetchPackages } from "../../../adminSlices/packageSlice";
 import {
   submitPayment,
   resetPaymentState,
+  fetchStudentPaymentSummary,
 } from "../../../adminSlices/paymentSlice";
 import { fetchStudents } from "../../../adminSlices/userSlice";
 
@@ -29,26 +30,27 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
   const [form] = Form.useForm();
   const dispatch = useDispatch();
 
-  // const { loading, success, error } = useSelector(
-  //   (state) => state.payment
-  // );
-  const { list: students, loading: studentsLoading } = useSelector(
+  const { list: students = [], loading: studentsLoading } = useSelector(
     (state) => state.users
   );
-  const { list: packageList, loading: packageLoading } = useSelector(
+
+  const { list: packageList = [], loading: packageLoading } = useSelector(
     (state) => state.packages
   );
 
   const {
     submitLoading,
     submitSuccess,
-    submitError
+    submitError,
+    summaryLoading,
+    summaryData,
+      summaryError, 
   } = useSelector((state) => state.payment);
 
   const [fileList, setFileList] = useState([]);
   const [previewUrl, setPreviewUrl] = useState("");
 
-  /* -------------------- FETCH DATA -------------------- */
+  /* ================= FETCH STUDENTS & PACKAGES ================= */
   useEffect(() => {
     if (open) {
       dispatch(fetchStudents());
@@ -56,7 +58,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
     }
   }, [open, dispatch]);
 
-  /* -------------------- PREVIEW -------------------- */
+  /* ================= FILE PREVIEW ================= */
   useEffect(() => {
     if (fileList.length > 0 && fileList[0].originFileObj) {
       setPreviewUrl(URL.createObjectURL(fileList[0].originFileObj));
@@ -65,15 +67,29 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
     }
   }, [fileList]);
 
-  /* -------------------- SUBMIT -------------------- */
+  useEffect(() => {
+  if (summaryError) {
+    message.error(summaryError);
+  }
+}, [summaryError]);
+
+useEffect(() => {
+  if (summaryData?.remaining_amount !== undefined) {
+    form.setFieldsValue({
+      amount: summaryData.remaining_amount,
+    });
+  }
+}, [summaryData, form]);
+
+  /* ================= SUBMIT ================= */
   const handleSubmit = (values) => {
     const formData = new FormData();
 
     formData.append("student_profile", values.student_profile);
     formData.append("package", values.package);
     formData.append("amount", values.amount);
-    formData.append("payment_type", values.paymentType);
-    formData.append("method", values.paymentMethod);
+    formData.append("payment_type", values.payment_type);
+    formData.append("method", values.method);
 
     if (values.transactionId) {
       formData.append("transaction_id", values.transactionId);
@@ -84,7 +100,6 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
       dayjs(values.paymentDate).format("YYYY-MM-DD")
     );
 
-    // ✅ OPTIONAL RECEIPT
     if (fileList.length && fileList[0].originFileObj) {
       formData.append("proof_file", fileList[0].originFileObj);
     }
@@ -92,8 +107,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
     dispatch(submitPayment(formData));
   };
 
-
-  /* -------------------- SUCCESS / ERROR -------------------- */
+  /* ================= SUCCESS / ERROR ================= */
   useEffect(() => {
     if (submitSuccess) {
       message.success("Payment submitted successfully");
@@ -114,6 +128,41 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
     }
   }, [submitSuccess, submitError, dispatch, form, onClose, onSuccess]);
 
+  /* ================= HANDLE STUDENT SELECT ================= */
+  const handleStudentChange = (studentId) => {
+    const student = students.find((s) => s.id === studentId);
+    const packageId = student?.package_id;
+
+    // Auto set package
+    form.setFieldsValue({
+      package: packageId,
+    });
+
+    // Fetch summary immediately
+    if (studentId && packageId) {
+      dispatch(
+        fetchStudentPaymentSummary({
+          studentId,
+          packageId,
+        })
+      );
+    }
+  };
+
+  /* ================= HANDLE PACKAGE CHANGE ================= */
+  const handlePackageChange = (packageId) => {
+    const studentId = form.getFieldValue("student_profile");
+
+    if (studentId && packageId) {
+      dispatch(
+        fetchStudentPaymentSummary({
+          studentId,
+          packageId,
+        })
+      );
+    }
+  };
+
   return (
     <Modal
       open={open}
@@ -122,7 +171,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
       okText="Submit Payment"
       onOk={() => form.submit()}
       confirmLoading={submitLoading}
-      width={600}
+      width={650}
       centered
     >
       <Form
@@ -130,25 +179,21 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
         layout="vertical"
         onFinish={handleSubmit}
         onValuesChange={(changedValues) => {
-          if (changedValues.paymentType) {
+          if (changedValues.payment_type) {
             form.setFieldsValue({
-              paymentMethod: undefined,
+              method: undefined,
               transactionId: undefined,
             });
           }
 
           if (
-            Object.prototype.hasOwnProperty.call(
-              changedValues,
-              "paymentMethod"
-            ) &&
-            changedValues.paymentMethod !== "upi"
+            Object.prototype.hasOwnProperty.call(changedValues, "method") &&
+            changedValues.method !== "upi"
           ) {
             form.setFieldsValue({ transactionId: undefined });
           }
         }}
       >
-        {/* STUDENT & PACKAGE */}
         <Row gutter={16}>
           <Col span={12}>
             <Form.Item
@@ -161,14 +206,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
                 loading={studentsLoading}
                 showSearch
                 optionFilterProp="children"
-                onChange={(studentId) => {
-                  const student = students.find(
-                    (s) => s.id === studentId
-                  );
-                  form.setFieldsValue({
-                    package: student?.package_id,
-                  });
-                }}
+                onChange={handleStudentChange}
               >
                 {students.map((student) => (
                   <Option key={student.id} value={student.id}>
@@ -186,7 +224,11 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
               name="package"
               rules={[{ required: true }]}
             >
-              <Select placeholder="Select counselling service" loading={packageLoading}>
+              <Select
+                placeholder="Select counselling service"
+                loading={packageLoading}
+                onChange={handlePackageChange}
+              >
                 {packageList.map((pkg) => (
                   <Option key={pkg.id} value={pkg.id}>
                     {pkg.name}
@@ -197,9 +239,17 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
           </Col>
         </Row>
 
-        {/* PAYMENT */}
+    <Row>
+  <Col span={24}>
+    <Form.Item label="Amount Due" name="amount">
+      <Input disabled />
+    </Form.Item>
+  </Col>
+</Row>
+
+
         <Row gutter={16}>
-          <Col span={12}>
+          {/* <Col span={12}>
             <Form.Item
               label="Amount Paid"
               name="amount"
@@ -207,51 +257,91 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
             >
               <Input placeholder="₹ Amount" />
             </Form.Item>
-          </Col>
+          </Col> */}
 
-          <Col span={12}>
-            <Form.Item
-              label="Payment Type"
-              name="paymentType"
-              rules={[{ required: true }]}
-            >
-              <Select placeholder="Select payment type">
-                <Option value="online">Online</Option>
-                <Option value="offline">Offline</Option>
-              </Select>
-            </Form.Item>
-          </Col>
-        </Row>
+         <Col span={12}>
+  <Form.Item
+    name="payment_type"
+    label="Payment Type"
+    rules={[{ required: true, message: "Please select payment type" }]}
+  >
+    <Select
+      onChange={(value) => {
+        if (value === "online") {
+          form.setFieldsValue({
+            method: "upi",
+            transactionId: undefined,
+          });
+        } else if (value === "offline") {
+          form.setFieldsValue({
+            method: "cash",
+            transactionId: undefined,
+          });
+        }
+      }}
+    >
+      <Option value="online">Online</Option>
+      <Option value="offline">Offline</Option>
+    </Select>
+  </Form.Item>
+</Col>
 
-        {/* METHOD + TXN */}
-        <Row gutter={16}>
-          <Col span={12}>
-            <Form.Item
-              label="Payment Method"
-              name="paymentMethod"
-              rules={[{ required: true }]}
-            >
-              <Select placeholder="Select method">
-                <Option value="upi">UPI</Option>
-                <Option value="cash">Cash</Option>
-              </Select>
-            </Form.Item>
-          </Col>
 
           <Col span={12}>
             <Form.Item shouldUpdate>
-              {({ getFieldValue }) =>
-                getFieldValue("paymentMethod") === "upi" ? (
+              {({ getFieldValue }) => {
+                const paymentType = getFieldValue("payment_type");
+
+                return (
                   <Form.Item
-                    label="Transaction ID"
-                    name="transactionId"
-                    rules={[{ required: false }]}
+                    name="method"
+                    label="Payment Method"
+                    rules={[{ required: true }]}
                   >
-                    <Input />
+                    <Select disabled={!paymentType}>
+                      {paymentType === "online" && (
+                        <Option value="upi">UPI</Option>
+                      )}
+                      {paymentType === "offline" && (
+                        <Option value="cash">Cash</Option>
+                      )}
+                    </Select>
                   </Form.Item>
-                ) : null
-              }
+                );
+              }}
             </Form.Item>
+          </Col>
+
+          <Col span={12}>
+<Form.Item shouldUpdate>
+  {({ getFieldValue }) =>
+    getFieldValue("method") === "upi" ? (
+      <Form.Item
+        label="Transaction ID"
+        name="transactionId"
+        validateTrigger="onChange"
+        rules={[
+          {
+            required: false,
+            
+          },
+          {
+            pattern: /^[0-9]{12,16}$/,
+            message:
+              "Transaction ID must be 12-16 digits only",
+          },
+        ]}
+      >
+        <Input
+          placeholder="Enter 12-16 digit UPI Transaction ID"
+          maxLength={16}
+        />
+      </Form.Item>
+    ) : null
+  }
+</Form.Item>
+
+
           </Col>
         </Row>
 
@@ -263,11 +353,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
           <DatePicker style={{ width: "100%" }} />
         </Form.Item>
 
-        {/* RECEIPT UPLOAD */}
-        <Form.Item
-          label="Upload Receipt"
-
-        >
+        <Form.Item label="Upload Receipt">
           <div
             style={{
               display: "flex",
@@ -294,7 +380,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
             )}
 
             <Upload
-              beforeUpload={() => false}   // 🚫 stop auto upload
+              beforeUpload={() => false}
               maxCount={1}
               showUploadList={false}
               fileList={fileList}
@@ -310,11 +396,12 @@ const UploadPaymentModal = ({ open, onClose, onSuccess }) => {
                 }
               }}
             >
-              <Button icon={<UploadOutlined />}>Upload Receipt</Button>
+              <Button icon={<UploadOutlined />}>
+                Upload Receipt
+              </Button>
             </Upload>
           </div>
         </Form.Item>
-
       </Form>
     </Modal>
   );
