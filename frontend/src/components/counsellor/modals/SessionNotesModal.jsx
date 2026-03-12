@@ -22,7 +22,6 @@ import {
   CalendarOutlined,
   ClockCircleOutlined,
   UploadOutlined,
-  DeleteOutlined,
   FileImageOutlined,
   FilePdfOutlined,
   DownloadOutlined,
@@ -31,98 +30,121 @@ import dayjs from "dayjs";
 import { useDispatch, useSelector } from "react-redux";
 import {
   createCounsellingNote,
-  fetchCounsellingNote,
+  updateCounsellingNote,
+  deleteCounsellingFile 
 } from "../../../adminSlices/counsellorSlice";
+import jsPDF from "jspdf";
 
 const { Title, Text } = Typography;
 const { TextArea } = Input;
 const { useBreakpoint } = Grid;
 
-const SessionNotesModal = ({ session, onClose, isViewMode = false, hideSessionDetails = false, }) => {
+const SessionNotesModal = ({ session, onClose, isViewMode = false, hideSessionDetails = false,  showStudentName = false }) => {
+
   const screens = useBreakpoint();
 
   const [discussion, setDiscussion] = useState("");
-  const [notesMode, setNotesMode] = useState("type");
   const [uploadedFiles, setUploadedFiles] = useState([]);
+  const [editMode, setEditMode] = useState(false);
 
   const dispatch = useDispatch();
+
   const notesState = useSelector((state) => state.counsellors.notes || {});
 
   /* LOAD NOTES */
-  useEffect(() => {
-    if (isViewMode && session?.id && notesState[session.id]) {
-      const note = notesState[session.id];
+useEffect(() => {
+  if (session?.id && notesState[session.id]) {
+    const note = notesState[session.id];
 
-      setDiscussion(note.notes || "");
+    setDiscussion(note.notes || "");
 
-      setUploadedFiles(
-        (note.uploadedFiles || []).map((url, idx) => ({
-          name: `File-${idx + 1}`,
-          url,
-          type: url?.endsWith(".pdf")
-            ? "application/pdf"
-            : "image/*",
-        }))
-      );
+    // ✅ Use the parsed file_urls array from Redux
+    const filesArray = note.file_urls || [];
 
-      setNotesMode(
-        note.uploadedFiles && note.uploadedFiles.length > 0
-          ? "upload"
-          : "type"
-      );
-    }
-  }, [notesState, session, isViewMode]);
+   setUploadedFiles(
+  filesArray.map((file, index) => ({
+    name: file.url.split("/").pop() || `File-${index + 1}`,
+    url: file.url,
+    type: file.url.endsWith(".pdf") ? "application/pdf" : "image/*",
+    key: file.key, // store backend key
+  }))
+    );
 
-  useEffect(() => {
-    if (session?.id && isViewMode) {
-      if (!notesState[session.id]) {
-        dispatch(fetchCounsellingNote(session.id));
-      }
-    }
-  }, [session, isViewMode, dispatch, notesState]);
+    // allow editing if note exists
+    setEditMode(true);
 
+  } else {
+    setDiscussion("");
+    setUploadedFiles([]);
+    setEditMode(true); // allow adding notes
+  }
+}, [notesState, session]);
+
+  /* SESSION DATA */
   const sessionData = session
     ? {
-      studentName: session.studentName || "N/A",
-      email: session.studentEmail || "N/A",
-      phone: session.studentPhone || "N/A",
-      counsellorName: session.counsellorName || "N/A",
-      date: session.date
-        ? dayjs(session.date).format("DD-MM-YYYY")
-        : "N/A",
-      time:
-        session.slot_time ||
-        `${session.startTime} - ${session.endTime}`,
-      status: session.status || "N/A",
-      id: session.id,
-    }
+        studentName: session.studentName || "N/A",
+        email: session.studentEmail || "N/A",
+        phone: session.studentPhone || "N/A",
+        counsellorName: session.counsellorName || "N/A",
+        date: session.date ? dayjs(session.date).format("DD-MM-YYYY") : "N/A",
+        time: session.slot_time || `${session.startTime} - ${session.endTime}`,
+        status: session.status || "N/A",
+        id: session.id,
+      }
     : {};
 
   const noteExists =
-    discussion?.trim()?.length > 0 || uploadedFiles.length > 0;
+    !!notesState?.[session?.id]?.notes?.trim() ||
+    (notesState?.[session?.id]?.file_urls?.length || 0) > 0;
 
+  /* DOWNLOAD PDF */
   const downloadTextNotes = () => {
-    const blob = new Blob([discussion], {
-      type: "text/plain;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `Session-${sessionData.id}-Notes.txt`;
-    link.click();
-    URL.revokeObjectURL(url);
+
+    const pdf = new jsPDF();
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+
+    pdf.setFontSize(16);
+    pdf.text("Session Notes", pageWidth / 2, 20, { align: "center" });
+
+    pdf.setFontSize(12);
+
+    pdf.text(`Session ID: ${sessionData.id}`, 10, 40);
+    pdf.text(`Student: ${sessionData.studentName}`, 10, 50);
+    pdf.text(`Counsellor: ${sessionData.counsellorName}`, 10, 60);
+    pdf.text(`Date: ${sessionData.date}`, 10, 70);
+    pdf.text(`Time: ${sessionData.time}`, 10, 80);
+
+    pdf.text("Discussion:", 10, 100);
+
+    const splitText = pdf.splitTextToSize(
+      discussion || "No notes added",
+      180
+    );
+
+    pdf.text(splitText, 10, 110);
+
+    pdf.save(`Session-${sessionData.id}-Notes.pdf`);
+
   };
 
+  /* FILE UPLOAD */
   const uploadProps = {
+
     multiple: true,
+
     beforeUpload: (file) => {
+
       const isAllowed =
         file.type === "application/pdf" ||
         file.type.startsWith("image/");
 
       if (!isAllowed) {
+
         message.error("Only PDF or image files allowed!");
         return Upload.LIST_IGNORE;
+
       }
 
       const fileUrl = URL.createObjectURL(file);
@@ -138,27 +160,78 @@ const SessionNotesModal = ({ session, onClose, isViewMode = false, hideSessionDe
       ]);
 
       return false;
+
     },
+
     showUploadList: false,
     accept: "application/pdf,image/*",
+
   };
 
-  const handleSave = async () => {
-    if (!session?.id) {
-      message.error("Session ID missing");
-      return;
-    }
+  /* REMOVE FILE */
 
-    const formData = new FormData();
-    if (discussion) formData.append("notes", discussion);
+const handleRemoveFile = async (index) => {
+  const file = uploadedFiles[index];
+  const existingNote = notesState?.[session?.id];
 
-    uploadedFiles.forEach((fileObj) => {
-      if (fileObj.originFileObj) {
-        formData.append("files", fileObj.originFileObj);
-      }
-    });
+  // If it's a newly uploaded file, remove locally
+  if (file.originFileObj) {
+    URL.revokeObjectURL(file.url);
+    const newFiles = [...uploadedFiles];
+    newFiles.splice(index, 1);
+    setUploadedFiles(newFiles);
+    return;
+  }
 
+  // If it's an existing file from server, call API to delete
+  if (existingNote?.id && file.key) {
     try {
+      await dispatch(
+        deleteCounsellingFile({
+          bookingId: session.id,
+          noteId: existingNote.id,
+          fileKey: file.key, // 👈 use correct key from server
+        })
+      ).unwrap();
+
+      message.success("File deleted successfully");
+
+      const newFiles = [...uploadedFiles];
+      newFiles.splice(index, 1);
+      setUploadedFiles(newFiles);
+
+    } catch {
+      message.error("Failed to delete file");
+    }
+  }
+};
+
+const handleSave = async () => {
+  const formData = new FormData();
+  formData.append("notes", discussion);
+
+  // Only append NEW uploaded files
+  uploadedFiles.slice(0, 5).forEach((file, index) => {
+    if (file.originFileObj) {
+      // New uploaded file
+      formData.append(`file${index + 1}`, file.originFileObj);
+    }
+  });
+
+  const existingNote = notesState?.[session?.id];
+
+  try {
+    if (existingNote?.id) {
+      await dispatch(
+        updateCounsellingNote({
+          bookingId: session.id,
+          noteId: existingNote.id,
+          payload: formData,
+        })
+      ).unwrap();
+
+      message.success("Notes updated successfully");
+    } else {
       await dispatch(
         createCounsellingNote({
           bookingId: session.id,
@@ -166,85 +239,75 @@ const SessionNotesModal = ({ session, onClose, isViewMode = false, hideSessionDe
         })
       ).unwrap();
 
-      message.success("Session notes saved successfully!");
-      onClose();
-    } catch (error) {
-      message.error(error || "Failed to save notes");
+      message.success("Notes saved successfully");
     }
-  };
+
+    onClose();
+  } catch {
+    message.error("Failed to save notes");
+  }
+};
 
   return (
     <div style={{ padding: screens.xs ? 10 : 20 }}>
+
+
+
       {/* HEADER */}
-      <Row
-        justify="space-between"
-        align="middle"
-        style={{ marginBottom: 16 }}
-      >
-        <Title level={screens.xs ? 5 : 4} style={{ margin: 0 }}>
-          Session Notes
-        </Title>
-        <Tag color="green">{sessionData.status}</Tag>
-      </Row>
+    <Row justify="space-between" align="middle" style={{ marginBottom: 16 }}>
+  <Title level={screens.xs ? 5 : 4} style={{ margin: 0 }}>
+    Session Notes 
+   {showStudentName && sessionData.studentName
+  ? ` (${sessionData.studentName})`
+  : ""}
+  </Title>
+
+  <Tag color="green">{sessionData.status}</Tag>
+</Row>
 
       <Row gutter={[16, 16]}>
-        {/* LEFT PANEL */}
 
-        {!hideSessionDetails ? (
-          // ✅ Normal full details (counsellor page)
+        {/* LEFT PANEL */}
+        {!hideSessionDetails && (
           <Col xs={24} md={8}>
             <Card bordered>
+
               <div style={{ textAlign: "center", marginBottom: 16 }}>
-                <Avatar
-                  size={screens.xs ? 60 : 80}
-                  icon={<UserOutlined />}
-                />
+                <Avatar size={80} icon={<UserOutlined />} />
+
                 <Title level={5} style={{ marginTop: 10 }}>
                   {sessionData.studentName}
                 </Title>
+
                 <Text type="colorTextSecondary">{sessionData.email}</Text>
               </div>
 
               <Divider />
 
-              <Space direction="vertical" size={8} style={{ width: "100%" }}>
+              <Space direction="vertical">
+
                 <div>
-                  <Text strong>Mobile Number:</Text>
+                  <Text strong>Mobile:</Text>
                   <br />
-                  <Text>{sessionData.phone}</Text>
+                  {sessionData.phone}
                 </div>
 
                 <div>
                   <Text strong>Counsellor:</Text>
                   <br />
-                  <Text>{sessionData.counsellorName}</Text>
+                  {sessionData.counsellorName}
                 </div>
 
                 <div>
-                  <Text strong>
-                    <CalendarOutlined /> Date:
-                  </Text>
-                  <br />
-                  <Text>{sessionData.date}</Text>
+                  <CalendarOutlined /> {sessionData.date}
                 </div>
 
                 <div>
-                  <Text strong>
-                    <ClockCircleOutlined /> Time:
-                  </Text>
-                  <br />
-                  <Text>{sessionData.time}</Text>
+                  <ClockCircleOutlined /> {sessionData.time}
                 </div>
+
               </Space>
-            </Card>
-          </Col>
-        ) : (
-          // ✅ SlotBooking mode → Only show student name
-          <Col xs={24}>
-            <Card bordered style={{ marginBottom: 16 }}>
-              <Title level={5} style={{ margin: 0 }}>
-                User Name: {sessionData.studentName}
-              </Title>
+
             </Card>
           </Col>
         )}
@@ -252,172 +315,126 @@ const SessionNotesModal = ({ session, onClose, isViewMode = false, hideSessionDe
         {/* RIGHT PANEL */}
         <Col xs={24} md={hideSessionDetails ? 24 : 16}>
           <Card bordered>
-            <Title level={5}>Key Discussion Points</Title>
 
-            {!isViewMode && (
-              <Space
-                direction={screens.xs ? "vertical" : "horizontal"}
-                style={{ marginBottom: 16 }}
-              >
-                <Button
-                  block={screens.xs}
-                  type={notesMode === "type" ? "primary" : "default"}
-                  onClick={() => setNotesMode("type")}
-                >
-                  Type Notes
-                </Button>
+            <Title level={5}>Discussion Notes</Title>
 
-                <Button
-                  block={screens.xs}
-                  type={notesMode === "upload" ? "primary" : "default"}
-                  onClick={() => setNotesMode("upload")}
-                >
-                  Upload PDF / Images
-                </Button>
-              </Space>
+         {noteExists && (
+  <div style={{ textAlign: "right", marginBottom: 10 }}>
+    <Button icon={<DownloadOutlined />} onClick={downloadTextNotes}>
+      Download Notes
+    </Button>
+  </div>
+)}
+
+            {(!isViewMode || editMode || !noteExists) && (
+              <TextArea
+                rows={8}
+                value={discussion}
+                readOnly={isViewMode && !editMode && noteExists}
+                placeholder="Enter discussion notes..."
+                onChange={(e) => setDiscussion(e.target.value)}
+              />
             )}
 
-            {notesMode === "type" && (
+            {/* FILE UPLOAD */}
+            {(!isViewMode || editMode || !noteExists) && (
               <>
-                {isViewMode && !noteExists && (
-                  <Empty description="Session notes not added yet" />
-                )}
+                <Divider />
 
-                {isViewMode && noteExists && discussion && (
-                  <div style={{ marginBottom: 10, textAlign: "right" }}>
-                    <Button
-                      icon={<DownloadOutlined />}
-                      onClick={downloadTextNotes}
-                    >
-                      Download Notes
-                    </Button>
-                  </div>
-                )}
-
-                {!isViewMode || noteExists ? (
-                  <TextArea
-                    rows={screens.xs ? 6 : 8}
-                    value={discussion}
-                    readOnly={isViewMode}
-                    placeholder="Enter discussion notes..."
-                    onChange={(e) =>
-                      setDiscussion(e.target.value)
-                    }
-                  />
-                ) : null}
+                <Upload {...uploadProps}>
+                  <Button icon={<UploadOutlined />}>
+                    Upload PDF / Images
+                  </Button>
+                </Upload>
               </>
             )}
 
-            {notesMode === "upload" && (
-              <>
-                {!isViewMode && (
-                  <>
-                    <Divider />
-                    <Upload {...uploadProps}>
-                      <Button
-                        block={screens.xs}
-                        icon={<UploadOutlined />}
-                      >
-                        Upload Multiple Files
-                      </Button>
-                    </Upload>
-                  </>
-                )}
+            {/* FILE LIST */}
+            <div style={{ marginTop: 15 }}>
 
-                <div style={{ marginTop: 15 }}>
-                  {uploadedFiles.length === 0 && isViewMode && (
-                    <Empty description="Session notes not added yet" />
-                  )}
+              {uploadedFiles.length === 0 && isViewMode && !editMode && (
+                <Empty description="No files uploaded" />
+              )}
 
-                  {uploadedFiles.map((file, index) => (
-                    <div
-                      key={index}
-                      style={{
-                        display: "flex",
-                        flexDirection: screens.xs
-                          ? "column"
-                          : "row",
-                        justifyContent: "space-between",
-                        gap: 8,
-                        background: "#f6f6f6",
-                        padding: 10,
-                        borderRadius: 6,
-                        marginBottom: 8,
+              {uploadedFiles.map((file, index) => (
+
+                <div
+                  key={index}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    background: "#f6f6f6",
+                    padding: 10,
+                    borderRadius: 6,
+                    marginBottom: 8,
+                  }}
+                >
+
+                  <div style={{ display: "flex", gap: 8 }}>
+
+                    {file.type === "application/pdf" ? (
+                      <FilePdfOutlined style={{ color: "red" }} />
+                    ) : (
+                      <FileImageOutlined style={{ color: "green" }} />
+                    )}
+
+                    {file.name}
+
+                  </div>
+
+                  <Space>
+
+                    <Button
+                      size="small"
+                      onClick={() => window.open(file.url)}
+                    >
+                      Preview
+                    </Button>
+
+                    {/* <Button
+                      size="small"
+                      icon={<DownloadOutlined />}
+                      onClick={() => {
+
+                        const link = document.createElement("a");
+                        link.href = file.url;
+                        link.download = file.name;
+                        link.click();
+
                       }}
                     >
-                      <div style={{ display: "flex", gap: 8 }}>
-                        {file.type === "application/pdf" ? (
-                          <FilePdfOutlined
-                            style={{ color: "red" }}
-                          />
-                        ) : (
-                          <FileImageOutlined
-                            style={{ color: "green" }}
-                          />
-                        )}
-                        <span>{file.name}</span>
-                      </div>
+                      Download
+                    </Button> */}
 
-                      <Space
-                        direction={screens.xs ? "vertical" : "horizontal"}
-                        style={{
-                          width: screens.xs ? "100%" : "auto",
-                        }}
+                    {(!isViewMode || editMode || !noteExists) && (
+                      <Button
+                        size="small"
+                        danger
+                        onClick={() => handleRemoveFile(index)}
                       >
-                        <Button
-                          block={screens.xs}
-                          size="small"
-                          onClick={() =>
-                            window.open(file.url, "_blank")
-                          }
-                        >
-                          Preview
-                        </Button>
+                        Remove
+                      </Button>
+                    )}
 
-                        {isViewMode && (
-                          <Button
-                            block={screens.xs}
-                            size="small"
-                            icon={<DownloadOutlined />}
-                            onClick={() => {
-                              const link = document.createElement("a");
-                              link.href = file.url;
-                              link.download = file.name;
-                              link.click();
-                            }}
-                          >
-                            Download
-                          </Button>
-                        )}
-                      </Space>
-                    </div>
-                  ))}
+                  </Space>
+
                 </div>
-              </>
-            )}
 
-            <div style={{ marginTop: 24 }}>
-              <Space
-                direction={screens.xs ? "vertical" : "horizontal"}
-                style={{ width: "100%" }}
-              >
-                {!isViewMode && (
-                  <Button
-                    block={screens.xs}
-                    type="primary"
-                    onClick={handleSave}
-                  >
-                    Save
-                  </Button>
-                )}
-                <Button
-                  block={screens.xs}
-                  onClick={onClose}
-                >
-                  Close
-                </Button>
-              </Space>
+              ))}
+
             </div>
+
+            {/* ACTIONS */}
+           {/* ACTIONS - aligned right */}
+<div style={{ marginTop: 24, textAlign: "right" }}>
+  {(!isViewMode || editMode || !noteExists) && (
+    <Button type="primary" onClick={handleSave} style={{ marginRight: 8 }}>
+      {noteExists ? "Update Notes" : "Add Notes"}
+    </Button>
+  )}
+  <Button onClick={onClose}>Close</Button>
+</div>
+
           </Card>
         </Col>
       </Row>

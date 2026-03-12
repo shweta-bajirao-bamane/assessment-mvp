@@ -1,6 +1,6 @@
 // src/components/counsellor/SessionHistory.jsx
 
-import React, { useState,useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Card,
   Table,
@@ -15,6 +15,7 @@ import {
   Modal,
   Grid,
   message,
+  Tag,
 } from "antd";
 import {
   SearchOutlined,
@@ -26,7 +27,7 @@ import dayjs from "dayjs";
 import StudentProfileModal from "../modals/StudentProfileModal";
 import SessionNotesModal from "../modals/SessionNotesModal";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchMyStudents } from "../../../adminSlices/counsellorSlice";
+import { fetchMyStudents, fetchCounsellingNote } from "../../../adminSlices/counsellorSlice";
 import { getStudentProfile } from "../../../adminSlices/profileSlice";
 
 const { Title } = Typography;
@@ -37,35 +38,38 @@ const SessionHistory = () => {
   const screens = useBreakpoint();
   const dispatch = useDispatch();
   const [profileModal, setProfileModal] = useState(false);
-const [selectedStudent, setSelectedStudent] = useState(null);
+  const [selectedStudent, setSelectedStudent] = useState(null);
 
-const { students, studentsLoading } = useSelector((state) => state.counsellors);
-const { profile, loading: profileLoading } = useSelector(
-  (state) => state.profile
-);
+  const { students, studentsLoading, notes } = useSelector(
+    (state) => state.counsellors
+  );
+  const { profile, loading: profileLoading } = useSelector(
+    (state) => state.profile
+  );
 
 
-useEffect(() => {
-  dispatch(fetchMyStudents());
-}, [dispatch]);
+  useEffect(() => {
+    dispatch(fetchMyStudents());
+  }, [dispatch]);
 
-const tableData = (students || []).map((item) => {
-  const [startTime, endTime] = item.slot_time?.split(" - ") || ["", ""];
+  const tableData = (students || []).map((item) => {
+    const [startTime, endTime] = item.slot_time?.split(" - ") || ["", ""];
+     const preferredMode = item.preferred_counselling_mode || "";
 
-  return {
-    ...item, // keep all original fields for modal
-    key: item.id,
-    studentName: item.student_name,
-    studentEmail: item.student_email,
-    studentPhone: item.student_phone,
-    counsellorName: item.counsellor_name,
-    date: item.date,
-    startTime,
-    endTime,
-    mode: item.mode === "online" ? "Online" : "Offline",
-    status: item.status,
-  };
-});
+    return {
+      ...item, // keep all original fields for modal
+      key: item.id,
+      studentName: item.student_name,
+      studentEmail: item.student_email,
+      studentPhone: item.student_phone,
+      counsellorName: item.counsellor_name,
+      date: item.date,
+      startTime,
+      endTime,
+       preferred_counselling_mode: preferredMode,
+      status: item.status,
+    };
+  });
   /* ================= STATES ================= */
   const [searchText, setSearchText] = useState("");
   const [filterDate, setFilterDate] = useState(null);
@@ -87,27 +91,29 @@ const tableData = (students || []).map((item) => {
 
     const matchesDate = filterDate
       ? dayjs(session.date).format("YYYY-MM-DD") ===
-        dayjs(filterDate).format("YYYY-MM-DD")
+      dayjs(filterDate).format("YYYY-MM-DD")
       : true;
 
-    const matchesMode = filterMode ? session.mode === filterMode : true;
+    const matchesMode = filterMode
+  ? session.preferred_counselling_mode.toLowerCase() === filterMode.toLowerCase()
+  : true;
 
     return matchesSearch && matchesDate && matchesMode;
   });
 
   /* ================= TABLE COLUMNS ================= */
   const columns = [
-      {
-    title: "Sr No",
-    key: "serial",
-    width: 80,
-    render: (_, __, index) =>
-      (pagination.current - 1) * pagination.pageSize + index + 1,
-  },
+    {
+      title: "Sr No",
+      key: "serial",
+      width: 80,
+      render: (_, __, index) =>
+        (pagination.current - 1) * pagination.pageSize + index + 1,
+    },
     {
       title: "User Name",
       dataIndex: "studentName",
-       },
+    },
     {
       title: "Date",
       dataIndex: "date",
@@ -120,10 +126,17 @@ const tableData = (students || []).map((item) => {
          ${dayjs(record.endTime, "HH:mm").format("hh:mm A")}`,
 
     },
-    {
-      title: "Mode",
-      dataIndex: "mode",
-    },
+   {
+  title: "Preferred counselling Mode",
+  dataIndex: "preferred_counselling_mode",
+  key: "preferred_counselling_mode",
+  render: (mode) => {
+    if (!mode) return "-";
+    const displayMode = mode.toLowerCase() === "online" ? "Online" : "Offline";
+    const color = displayMode === "Online" ? "green" : "blue";
+    return <Tag color={color}>{displayMode}</Tag>;
+  },
+},
     {
       title: "Actions",
       render: (_, record) => (
@@ -131,33 +144,35 @@ const tableData = (students || []).map((item) => {
           direction={screens.xs ? "vertical" : "horizontal"}
           style={{ width: "100%" }}
         >
-         <Button
-      icon={<UserOutlined />}
-      onClick={() => {
-        dispatch(getStudentProfile(record.student_id))
-          .unwrap()
-          .then(() => {
-            setSelectedStudent(record.student_id);
-            setProfileModal(true);
-          })
-          .catch(() =>
-            message.error("Failed to load student profile")
-          );
-      }}
-    >
-      View Profile
-    </Button>
+          <Button
+            icon={<UserOutlined />}
+            onClick={() => {
+              dispatch(getStudentProfile(record.student_id))
+                .unwrap()
+                .then(() => {
+                  setSelectedStudent(record.student_id);
+                  setProfileModal(true);
+                })
+                .catch(() =>
+                  message.error("Failed to load student profile")
+                );
+            }}
+          >
+            View Profile
+          </Button>
 
           <Button
             type="primary"
             icon={<FileTextOutlined />}
             block={screens.xs}
             onClick={() => {
-              setSelectedSession(record);
-              setNotesOpen(true);
+              dispatch(fetchCounsellingNote(record.id)).then(() => {
+                setSelectedSession(record);
+                setNotesOpen(true);
+              });
             }}
           >
-            View Notes
+            View / Add Notes
           </Button>
         </Space>
       ),
@@ -194,8 +209,8 @@ const tableData = (students || []).map((item) => {
               value={filterMode}
               onChange={setFilterMode}
             >
-              <Option value="Online">Online</Option>
-              <Option value="Offline">Offline</Option>
+              <Option value="online">Online</Option>
+              <Option value="offline">Offline</Option>
             </Select>
           </Col>
 
@@ -210,7 +225,7 @@ const tableData = (students || []).map((item) => {
 
         {/* ================= TABLE ================= */}
         <div style={{ overflowX: "auto" }}>
-        <Table
+         <Table
   columns={columns}
   dataSource={tableData.filter((session) => {
     const matchesSearch = session.studentName
@@ -222,7 +237,9 @@ const tableData = (students || []).map((item) => {
         dayjs(filterDate).format("YYYY-MM-DD")
       : true;
 
-    const matchesMode = filterMode ? session.mode === filterMode : true;
+    const matchesMode = filterMode
+      ? session.preferred_counselling_mode.toLowerCase() === filterMode.toLowerCase()
+      : true;
 
     return matchesSearch && matchesDate && matchesMode;
   })}
@@ -246,12 +263,12 @@ const tableData = (students || []).map((item) => {
       </Card>
 
       {/* PROFILE MODAL */}
-    <StudentProfileModal
-  open={profileModal}
-  onClose={() => setProfileModal(false)}
-  student={profile}
-  loading={profileLoading}
-/>
+      <StudentProfileModal
+        open={profileModal}
+        onClose={() => setProfileModal(false)}
+        student={profile}
+        loading={profileLoading}
+      />
 
       {/* NOTES MODAL */}
       <Modal
@@ -259,13 +276,13 @@ const tableData = (students || []).map((item) => {
         open={notesOpen}
         onCancel={() => setNotesOpen(false)}
         footer={null}
-        width={screens.xs ? "100%" : screens.md ? 700 : 900}
+        width={screens.xs ? "100%" : screens.md ? 900 : 1200}
         style={{ top: screens.xs ? 10 : 50 }}
         bodyStyle={{ padding: screens.xs ? 12 : 24 }}
       >
         <SessionNotesModal
           session={selectedSession}
-          // isViewMode={true}
+          isViewMode={!!notes?.[selectedSession?.id]}
           onClose={() => setNotesOpen(false)}
         />
       </Modal>
