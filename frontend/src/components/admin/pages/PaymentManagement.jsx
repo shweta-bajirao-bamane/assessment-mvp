@@ -549,7 +549,7 @@ const PaymentManagement = () => {
                 loading={statsLoading}
                 bodyStyle={{ padding: "18px 12px", textAlign: "center" }}
               >
-                <Text type="colorTextSecondary" style={{ fontSize: 13 }}>
+                <Text type="colorTextSecondary" style={{ fontSize: 16 }}>
                   {stat.title}
                 </Text>
 
@@ -675,6 +675,8 @@ const PaymentManagement = () => {
             locale={{ emptyText: listLoading ? 'Loading payments...' : 'No payments found' }}
           />
         </Card>
+
+        
 
         {/* VIEW PAYMENT MODAL */}
         <PaymentProofModal

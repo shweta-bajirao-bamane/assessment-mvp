@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect  } from "react";
 import {
   Row,
   Col,
@@ -28,6 +28,7 @@ import {
   DeleteOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
+import { useDispatch , useSelector } from "react-redux";
 import HHSessionModal from "../modals/HHSessionModal";
 import { title } from "framer-motion/client";
 import HHUserProfileModal from "../modals/HHUserProfileModal";
@@ -35,6 +36,7 @@ import EditHHUserModal from "../modals/EditHHUserModal";
 import CertificateTemplateModal from "../modals/CertificateTemplateModal";
 import HHSessionBookingModal from "../modals/HHSessionBookingModal";
 import GenerateCertificateModal from "../modals/GenerateCertificateModal";
+import { deleteHHSession , getHHSession} from "../../../hhSlices/handholdingSessionSlice";
 
 const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -42,6 +44,7 @@ const { useBreakpoint } = Grid;
 const HandholdingManagement = () => {
   const { token } = theme.useToken();
   const screens = useBreakpoint();
+  const dispatch = useDispatch();
 
   const [activeTab, setActiveTab] = useState("sessions");
   const [modalOpen, setModalOpen] = useState(false);
@@ -93,46 +96,25 @@ const HandholdingManagement = () => {
     setDeleteModalOpen(true);
   };
 
+  const handleEdit = (record) => {
+    setEditingSession(record);
+    setModalOpen(true);
+  };
 
 
-  const confirmDelete = () => {
-    setSessions((prev) =>
-      prev.filter((item) => item.id !== selectedSession.id)
-    );
+const confirmDelete = async () => {
+  try {
+    await dispatch(deleteHHSession(selectedSession.id)).unwrap();
 
     message.success("Session deleted successfully");
-
+  } catch (err) {
+    message.error(err?.message || "Delete failed");
+  } finally {
     setDeleteModalOpen(false);
     setSelectedSession(null);
-  };
+  }
+};
 
-  const handleSubmitSession = (values) => {
-    if (editingSession) {
-      // UPDATE
-      setSessions((prev) =>
-        prev.map((item) =>
-          item.id === editingSession.id
-            ? { ...item, ...values }
-            : item
-        )
-      );
-
-      message.success("Session updated successfully");
-    } else {
-      // CREATE
-      const newSession = {
-        id: Date.now(),
-        ...values,
-      };
-
-      setSessions((prev) => [...prev, newSession]);
-
-      message.success("Session added successfully 🎉");
-    }
-
-    setModalOpen(false);
-    setEditingSession(null);
-  };
 
   const handlePreview = (record) => {
     // Example URL (change based on your backend route)
@@ -178,14 +160,12 @@ const HandholdingManagement = () => {
 
 
   /* ================= SESSION TEMPLATE ================= */
-  const [sessions, setSessions] = useState(
-    Array.from({ length: 10 }, (_, i) => ({
-      id: i + 1,
-      title: `Session ${i + 1}`,
-      description: "Session description here",
-      status: i % 2 === 0 ? "completed" : "pending",
-    }))
-  );
+  const { sessions, loading } = useSelector((state) => state.hhSession);
+
+  useEffect(() => {
+  dispatch(getHHSession());
+}, [dispatch]);
+
 
   const sessionColumns = [
     {
@@ -229,18 +209,18 @@ const HandholdingManagement = () => {
         </div>
       ),
     },
-    {
-      title: "Status",
-      align: "right",
-      render: (_, record) => (
-        <Tag
-          color={record.status === "completed" ? "success" : "default"}
-          style={{ borderRadius: 20 }}
-        >
-          {record.status === "completed" ? "Completed" : "Pending"}
-        </Tag>
-      ),
-    },
+    // {
+    //   title: "Status",
+    //   align: "right",
+    //   render: (_, record) => (
+    //     <Tag
+    //       color={record.status === "completed" ? "success" : "default"}
+    //       style={{ borderRadius: 20 }}
+    //     >
+    //       {record.status === "completed" ? "Completed" : "Pending"}
+    //     </Tag>
+    //   ),
+    // },
     {
       title: "Action",
       render: (_, record) => (
@@ -444,9 +424,9 @@ const HandholdingManagement = () => {
   ];
 
 
-  const filteredSessions = sessions.filter((item) =>
-    item.title.toLowerCase().includes(sessionSearch.toLowerCase())
-  );
+const filteredSessions = sessions?.filter((item) =>
+  item.title?.toLowerCase().includes(sessionSearch.toLowerCase())
+);
 
   const filteredUsers = users.filter((item) => {
     const matchesSearch =
@@ -612,7 +592,7 @@ const HandholdingManagement = () => {
                 }}
               >
                 <div>
-                  <Text style={{ color: token.colorTextSecondary }}>
+                  <Text style={{ color: token.colorTextSecondary, fontSize: 16 }}>
                     {item.title}
                   </Text>
                   <Title level={3}>{item.value}</Title>
@@ -634,7 +614,7 @@ const HandholdingManagement = () => {
           { key: "sessions", label: "Session Template" },
           { key: "bookings", label: "Booked / Rescheduled" },
           { key: "certificates", label: "Certification" },
-
+        
 
         ]}
       />
@@ -672,6 +652,7 @@ const HandholdingManagement = () => {
               columns={sessionColumns}
               dataSource={filteredSessions}
               rowKey="id"
+                loading={loading} 
               rowClassName={() => "custom-row"}
               pagination={{
                 ...sessionPagination,
@@ -1031,17 +1012,15 @@ const HandholdingManagement = () => {
           }
         `}
       </style>
-
-      <HHSessionModal
-        open={modalOpen}
-        centered
-        onCancel={() => {
-          setModalOpen(false);
-          setEditingSession(null);
-        }}
-        onSubmit={handleSubmitSession}
-        initialValues={editingSession}
-      />
+<HHSessionModal
+  open={modalOpen}
+  centered
+  onCancel={() => {
+    setModalOpen(false);
+    setEditingSession(null);
+  }}
+  initialValues={editingSession}
+/>
 
       <HHUserProfileModal
         open={userModalOpen}
