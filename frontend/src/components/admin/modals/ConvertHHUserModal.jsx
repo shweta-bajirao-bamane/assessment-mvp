@@ -18,6 +18,7 @@ import {
 import { UploadOutlined, EyeOutlined } from "@ant-design/icons";
 import { useDispatch, useSelector } from "react-redux";
 import { convertEnquiry } from "../../../adminSlices/convertEnquirySlice"; // adjust path
+import { fetchPackagesByProgram } from "../../../adminSlices/packageSlice"; // adjust path
 
 
 const { Option } = Select;
@@ -31,6 +32,10 @@ const ConvertHHUserModal = ({ open, onCancel, enquiryData }) => {
 const { loading, error, fieldErrors, success, message: successMessage } =
   useSelector((state) => state.convertEnquiry);
 
+  const { list: packages, loading: packagesLoading } = useSelector(
+  (state) => state.packages
+);
+
     const [photo, setPhoto] = useState([]);
     const [resume, setResume] = useState([]);
     const [payment, setPayment] = useState([]);
@@ -38,6 +43,15 @@ const { loading, error, fieldErrors, success, message: successMessage } =
     const [photoPreview, setPhotoPreview] = useState(null);
     const [resumePreview, setResumePreview] = useState(null);
     const [paymentPreview, setPaymentPreview] = useState(null);
+
+useEffect(() => {
+  const programId =
+    enquiryData?.programId || enquiryData?.program_id;
+
+  if (open && programId) {
+    dispatch(fetchPackagesByProgram(programId));
+  }
+}, [open, enquiryData, dispatch]);
 
     /* ================= FILE HANDLER ================= */
     const handleFile = (type) => (e) => {
@@ -92,8 +106,9 @@ const { loading, error, fieldErrors, success, message: successMessage } =
         city: values.city ?? "",
         preferred_counselling_mode: values.preferred_counselling_mode ?? "",
         address: values.address ?? "",
-        showProfile: values.showProfile ?? false,
+       student_profile: values.showProfile ?? false,
         program: values.program_id ?? enquiryData?.programId ?? enquiryData?.program_id ?? "",
+        package: values.package_id ?? "",
     };
 
     Object.entries(payload).forEach(([key, value]) => {
@@ -118,7 +133,7 @@ const { loading, error, fieldErrors, success, message: successMessage } =
             })
         ).unwrap();
 
-        message.success("User converted successfully ✅");
+        // message.success("User converted successfully ✅");
 
         form.resetFields();
         setPhoto([]);
@@ -219,6 +234,25 @@ const { loading, error, fieldErrors, success, message: successMessage } =
                                     </Form.Item>
                                 </Col>
 
+    <Col xs={24} sm={12}>
+  <Form.Item
+    name="package_id"
+    label="Counselling Service"
+    rules={[{ required: true, message: "Please select service" }]}
+  >
+    <Select
+      placeholder={packagesLoading ? "Loading services..." : "Select service"}
+      loading={packagesLoading}
+    >
+      {packages.map((pkg) => (
+        <Option key={pkg.id} value={pkg.id}>
+          {pkg.name}
+        </Option>
+      ))}
+    </Select>
+  </Form.Item>
+</Col>
+
                                 <Col xs={24} sm={12}>
                                     <Form.Item
                                         name="preferred_counselling_mode"
@@ -269,7 +303,7 @@ const { loading, error, fieldErrors, success, message: successMessage } =
 
                                 <Col xs={24} sm={12}>
                                     <Form.Item
-                                        name="showProfile"
+                                        name="student_profile"
                                         label="Show HH User Profile"
                                         valuePropName="checked"
                                     >
@@ -307,7 +341,7 @@ const { loading, error, fieldErrors, success, message: successMessage } =
 
                                 <p>
                                     <b>Show Profile:</b>{" "}
-                                    {liveValues?.showProfile ? "Yes" : "No"}
+                                    {liveValues?.student_profile? "Yes" : "No"}
                                 </p>
 
                                 <Divider />

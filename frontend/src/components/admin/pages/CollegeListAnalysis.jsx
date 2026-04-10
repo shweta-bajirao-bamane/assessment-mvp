@@ -45,7 +45,7 @@ const CollegeListAnalysis = () => {
     const { token } = theme.useToken();
     const screens = useBreakpoint();
 
-    const [activeTab, setActiveTab] = useState("template");
+    const [activeTab, setActiveTab] = useState("requests");
     const [searchText, setSearchText] = useState("");
 
     const [isModalOpen, setIsModalOpen] = useState(false);

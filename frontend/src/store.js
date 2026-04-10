@@ -33,6 +33,8 @@ import collegeAnalysisReducer from "./adminSlices/collegeAnalysisSlice";
 import reviewReducer from "./adminSlices/reviewSlice";
 import hhRegisterReducer from "./hhSlices/hhRegisterSlice";
 import handholdingSessionReducer from "./hhSlices/handholdingSessionSlice";
+import handholdingUsersReducer from "./hhSlices/handholdingUsersSlice";
+import handholdingPaymentReducer from "./hhSlices/handholdingPaymentSlice";
 
 
 const store = configureStore({
@@ -70,6 +72,8 @@ const store = configureStore({
 
         hhRegister: hhRegisterReducer,
         hhSession: handholdingSessionReducer,
+        handholdingUsers: handholdingUsersReducer,
+        handholdingPayment: handholdingPaymentReducer,
 
   },
 });

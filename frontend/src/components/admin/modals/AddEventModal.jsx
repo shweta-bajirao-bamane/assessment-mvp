@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect } from "react";
 import {
     Modal,
     Form,
@@ -9,34 +9,80 @@ import {
     Radio,
     message,
     Row,
-    Col,    
+    Col,  
+    Button,  
 } from "antd";
+import dayjs from "dayjs";
 
-const AddEventModal = ({ open, onCancel }) => {
+const AddEventModal = ({ open, onCancel, mode = "add", data }) => {
     const [form] = Form.useForm();
 
     const eventType = Form.useWatch("eventType", form); // 👈 watch radio
+    const isView = mode === "view";
 
-    const handleSubmit = () => {
-        form.validateFields()
-            .then((values) => {
-                console.log("Event Data:", values);
-                message.success("Event Created Successfully");
-                form.resetFields();
-                onCancel();
-            })
-            .catch(() => {});
-    };
+const handleSubmit = () => {
+  form.validateFields()
+    .then((values) => {
+      const formattedValues = {
+        ...values,
+        date: values.date?.format("YYYY-MM-DD"),
+        time: values.time?.format("hh:mm A"),
+      };
+
+      console.log("Event Data:", formattedValues);
+      message.success(
+        mode === "edit"
+          ? "Event Updated Successfully"
+          : "Event Created Successfully"
+      );
+
+      form.resetFields();
+      onCancel();
+    })
+    .catch(() => {});
+};
+
+useEffect(() => {
+  if (data && (mode === "edit" || mode === "view")) {
+    form.setFieldsValue({
+      ...data,
+      date: data.date ? dayjs(data.date) : null,
+      time: data.time ? dayjs(data.time, "hh:mm A") : null,
+    });
+  } else {
+    form.resetFields();
+  }
+}, [data, mode]);
 
     return (
-        <Modal
-            title="Add Event"
-            open={open}
-            onCancel={onCancel}
-            onOk={handleSubmit}
-            okText="Create Event"
-            centered
-        >
+     <Modal
+  title={
+    mode === "view"
+      ? "View Event"
+      : mode === "edit"
+      ? "Edit Event"
+      : "Add Event"
+  }
+  open={open}
+  onCancel={onCancel}
+  centered
+  footer={
+    mode === "view"
+      ? [
+          <Button key="close" onClick={onCancel}>
+            Close
+          </Button>,
+        ]
+      : [
+          <Button key="cancel" onClick={onCancel}>
+            Cancel
+          </Button>,
+          <Button key="submit" type="primary" onClick={handleSubmit}>
+            {mode === "edit" ? "Update" : "Create"}
+          </Button>,
+        ]
+  }
+>
             <Form layout="vertical" form={form}>
                 
                 {/* EVENT NAME */}
@@ -45,7 +91,7 @@ const AddEventModal = ({ open, onCancel }) => {
                     name="eventName"
                     rules={[{ required: true, message: "Enter event name" }]}
                 >
-                    <Input placeholder="Enter event name" />
+                    <Input placeholder="Enter event name"  disabled={isView}/>
                 </Form.Item>
 
                 {/* EVENT TYPE */}
@@ -54,7 +100,7 @@ const AddEventModal = ({ open, onCancel }) => {
                     name="eventType"
                     rules={[{ required: true, message: "Select event type" }]}
                 >
-                    <Radio.Group>
+                    <Radio.Group  disabled={isView}>
                         <Radio value="webinar">Webinar</Radio>
                         <Radio value="seminar">Seminar</Radio>
                     </Radio.Group>
@@ -67,7 +113,7 @@ const AddEventModal = ({ open, onCancel }) => {
                         name="link"
                         rules={[{ required: true, message: "Enter webinar link" }]}
                     >
-                        <Input placeholder="Enter meeting link" />
+                        <Input placeholder="Enter meeting link"  disabled={isView}/>
                     </Form.Item>
                 )}
 
@@ -77,7 +123,7 @@ const AddEventModal = ({ open, onCancel }) => {
                         name="venue"
                         rules={[{ required: true, message: "Enter venue" }]}
                     >
-                        <Input placeholder="Enter venue/address" />
+                        <Input placeholder="Enter venue/address"  disabled={isView}/>
                     </Form.Item>
                 )}
 
@@ -89,7 +135,7 @@ const AddEventModal = ({ open, onCancel }) => {
             name="date"
             rules={[{ required: true, message: "Select date" }]}
         >
-            <DatePicker style={{ width: "100%" }} />
+            <DatePicker style={{ width: "100%" }} disabled={isView}/>
         </Form.Item>
     </Col>
 
@@ -99,7 +145,7 @@ const AddEventModal = ({ open, onCancel }) => {
             name="time"
             rules={[{ required: true, message: "Select time" }]}
         >
-            <TimePicker style={{ width: "100%" }} format="hh:mm A" />
+            <TimePicker style={{ width: "100%" }} format="hh:mm A" disabled={isView}/>
         </Form.Item>
     </Col>
 </Row>
@@ -113,7 +159,7 @@ const AddEventModal = ({ open, onCancel }) => {
             name="person"
             rules={[{ required: true, message: "Enter person name" }]}
         >
-            <Input placeholder="Enter name" />
+            <Input placeholder="Enter name"  disabled={isView}/>
         </Form.Item>
     </Col>
 
@@ -126,7 +172,7 @@ const AddEventModal = ({ open, onCancel }) => {
                 { type: "email", message: "Enter valid email" },
             ]}
         >
-            <Input placeholder="Enter email" />
+            <Input placeholder="Enter email"  disabled={isView}/>
         </Form.Item>
     </Col>
 </Row>
@@ -139,6 +185,7 @@ const AddEventModal = ({ open, onCancel }) => {
                 >
                     <Select
                         placeholder="Select type"
+                            disabled={isView}
                         options={[
                             { label: "Free", value: "free" },
                             { label: "Paid", value: "paid" },
