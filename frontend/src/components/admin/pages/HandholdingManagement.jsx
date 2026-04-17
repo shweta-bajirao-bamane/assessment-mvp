@@ -16,6 +16,7 @@ import {
   message,
   Input,
   Select,
+  Spin,
 } from "antd";
 import {
   UserOutlined,
@@ -38,8 +39,8 @@ import HHSessionBookingModal from "../modals/HHSessionBookingModal";
 import GenerateCertificateModal from "../modals/GenerateCertificateModal";
 import { deleteHHSession, getHHSession } from "../../../hhSlices/handholdingSessionSlice";
 import { getSessionBookings, cancelSession } from "../../../hhSlices/sessionBookingSlice";
-import { getHandholdingParticipants } from "../../../hhSlices/handholdingUsersSlice";
-import { updateHandholdingParticipant } from "../../../hhSlices/handholdingUsersSlice";
+import { getHandholdingParticipants ,getCardStats ,updateHandholdingParticipant} from "../../../hhSlices/handholdingUsersSlice";
+
 
 const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -80,19 +81,13 @@ const HandholdingManagement = () => {
 
   /* ================= PAGINATION STATE ================= */
   const [sessionPagination, setSessionPagination] = useState({ current: 1, pageSize: 5, });
-
   const [issuedPagination, setIssuedPagination] = useState({ current: 1, pageSize: 5, });
-
   const [userPagination, setUserPagination] = useState({ current: 1, pageSize: 5, });
-
   const [bookingPagination, setBookingPagination] = useState({ current: 1, pageSize: 5, });
-
   const { list: bookingsData, loading: bookingsLoading, } = useSelector((state) => state.sessionBooking);
+  const {participants,participantsLoading,} = useSelector((state) => state.handholdingUsers);
+  const { cardStats, cardStatsLoading } = useSelector((state) => state.handholdingUsers);
 
-  const {
-    participants,
-    participantsLoading,
-  } = useSelector((state) => state.handholdingUsers);
 
   useEffect(() => {
     if (activeTab === "bookings") {
@@ -105,6 +100,10 @@ const HandholdingManagement = () => {
       dispatch(getHandholdingParticipants());
     }
   }, [activeTab, dispatch]);
+
+  useEffect(() => {
+  dispatch(getCardStats());
+}, [dispatch]);
 
   const formattedBookings = bookingsData.map((item) => {
     const statusMap = {
@@ -208,39 +207,28 @@ const HandholdingManagement = () => {
   };
 
   /* ================= STATS ================= */
-  const stats = [
-    {
-      title: "Total Sessions",
-      value: 10,
-      icon: (
-        <FileTextOutlined style={{ fontSize: 22, color: token.colorPrimary }} />
-      ),
-    },
-    {
-      title: "Active Users",
-      value: 25,
-      icon: (
-        <UserOutlined style={{ fontSize: 22, color: token.colorSuccess }} />
-      ),
-    },
-    {
-      title: "Completed Users",
-      value: 12,
-      icon: (
-        <CheckCircleOutlined
-          style={{ fontSize: 22, color: token.colorWarning }}
-        />
-      ),
-    },
-    {
-      title: "Certificates Issued",
-      value: 8,
-      icon: (
-        <TrophyOutlined style={{ fontSize: 22, color: token.colorError }} />
-      ),
-    },
-  ];
-
+ const stats = [
+  {
+    title: "Total Sessions",
+    value: cardStats?.total_sessions || 0,
+    icon: <FileTextOutlined style={{ fontSize: 22, color: token.colorPrimary }} />,
+  },
+  {
+    title: "Active Users",
+    value: cardStats?.active_users_count || 0,
+    icon: <UserOutlined style={{ fontSize: 22, color: token.colorSuccess }} />,
+  },
+  {
+    title: "Completed Users",
+    value: cardStats?.completed_users_count || 0,
+    icon: <CheckCircleOutlined style={{ fontSize: 22, color: token.colorWarning }} />,
+  },
+  {
+    title: "Certificates Issued",
+    value: cardStats?.certificate_issued_count || 0,
+    icon: <TrophyOutlined style={{ fontSize: 22, color: token.colorError }} />,
+  },
+];
 
 
   /* ================= SESSION TEMPLATE ================= */
@@ -867,7 +855,9 @@ const HandholdingManagement = () => {
                   <Text style={{ color: token.colorTextSecondary, fontSize: 16 }}>
                     {item.title}
                   </Text>
-                  <Title level={3}>{item.value}</Title>
+                <Title level={3}>
+  {cardStatsLoading ? <Spin size="small" /> : item.value}
+</Title>
                 </div>
                 {item.icon}
               </div>
