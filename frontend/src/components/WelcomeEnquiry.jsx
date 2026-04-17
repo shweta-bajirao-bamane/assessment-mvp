@@ -92,7 +92,7 @@ const WelcomeEnquiry = () => {
       ) : programs.length === 0 ? (
         <Empty description="No Programs Found" />
       ) : (
-        <Row gutter={[20, 20]}>
+        <Row gutter={[20, 20]} justify="center">
           {programs.map((program) => {
             const iconData =
               programIconColorMap[program.name?.trim()] ||
@@ -103,15 +103,18 @@ const WelcomeEnquiry = () => {
                 <Card
                   hoverable
                   onClick={() => handleProgramClick(program)}
-                  style={{
-                    borderRadius: "16px",
-                    textAlign: "center",
+                  bodyStyle={{
+                    height: "100%",
                     padding: "20px",
-                    height: "170px",
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "center",
                     alignItems: "center",
+                    textAlign: "center",
+                  }}
+                  style={{
+                    borderRadius: "16px",
+                    height: "170px",
                     transition: "all 0.3s ease",
                     boxShadow: "0 6px 20px rgba(0,0,0,0.08)",
                   }}
@@ -131,6 +134,7 @@ const WelcomeEnquiry = () => {
                     style={{
                       width: "70px",
                       height: "70px",
+                      margin: "0 auto 12px",
                       marginBottom: "12px",
                       borderRadius: "50%",
                       background: `${iconData.color}20`,
