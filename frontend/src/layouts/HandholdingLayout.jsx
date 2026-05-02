@@ -114,7 +114,7 @@ useEffect(() => {
 
   const handleLogout = () => {
     localStorage.clear();
-    navigate("/hhlogin");
+    navigate("/");
   };
 
   /* ================= BREADCRUMB ================= */

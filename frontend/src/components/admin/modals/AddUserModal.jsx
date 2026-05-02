@@ -386,7 +386,7 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
         {/* LEFT SIDE FORM */}
        <Col xs={24} lg={14}>
   <div style={{ maxHeight: "75vh", overflowY: "auto", paddingRight: 8 }}>
-    <Form form={form} layout="vertical" onFinish={handleSubmit}>
+    <Form form={form} layout="vertical" onFinish={handleSubmit} preserve={false}>
             <Row gutter={16}>
               <Col xs={24} md={12}>
                 <Form.Item name="first_name" label="First Name" rules={isView ? [] : nameRules}>
@@ -489,41 +489,47 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
                   dependencies={["package"]}
                   rules={[
                     { required: true, message: "Please enter the amount paid" },
-                    {
-                      validator: (_, value) => {
-                        const numericValue = Number(value);
+                   {
+  validator: (_, value) => {
+    const numericValue = Number(value);
 
-                        if (value === undefined || value === null || value === "") {
-                          return Promise.resolve();
-                        }
+    if (!value && value !== 0) return Promise.resolve();
 
-                        if (isNaN(numericValue)) {
-                          return Promise.reject("Amount must be a valid number");
-                        }
+    if (isNaN(numericValue)) {
+      return Promise.reject("Amount must be a valid number");
+    }
 
-                        if (numericValue < 0) {
-                          return Promise.reject("Amount cannot be negative");
-                        }
+    if (numericValue < 0) {
+      return Promise.reject("Amount cannot be negative");
+    }
 
-                        // Allow only 0 OR multiples of 100
-                        if (numericValue !== 0 && numericValue % 100 !== 0) {
-                          return Promise.reject(
-                            "Amount must be ₹0 or in multiples of ₹100 (e.g., 100, 200, 300)"
-                          );
-                        }
+    if (numericValue !== 0 && numericValue % 100 !== 0) {
+      return Promise.reject(
+        "Amount must be ₹0 or in multiples of ₹100"
+      );
+    }
 
-                        if (numericValue > totalPackageAmount) {
-                          return Promise.reject(
-                            `Amount cannot exceed ₹${totalPackageAmount}`
-                          );
-                        }
+    if (numericValue > totalPackageAmount) {
+      return Promise.reject(
+        `Amount cannot exceed ₹${totalPackageAmount}`
+      );
+    }
 
-                        return Promise.resolve();
-                      },
-                    },
+    return Promise.resolve();
+  },
+},
                   ]}
                 >
-                  <Input type="number" min={0} step={100} />
+                 <Input
+  type="number"
+  min={0}
+  step={100}
+  onChange={(e) => {
+    form.setFieldsValue({
+      amount: e.target.value, // 👈 force keep typed value
+    });
+  }}
+/>
                 </Form.Item>
               </Col>
 

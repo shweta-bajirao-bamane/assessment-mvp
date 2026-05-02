@@ -262,6 +262,15 @@ useEffect(() => {
     }
   };
 
+  useEffect(() => {
+  if (open && mode === "convert") {
+    form.setFieldsValue({
+      preferred_counselling_mode: "online",
+    });
+  }
+}, [open, mode, form]);
+
+
   const disableFutureDates = (current) => {
     return current && current > dayjs().endOf("day");
   };
@@ -497,42 +506,50 @@ useEffect(() => {
   dependencies={["package"]}
   rules={[
     { required: true, message: "Please enter the amount paid" },
-    {
-      validator: (_, value) => {
-        const numericValue = Number(value);
+   {
+  validator: (_, value) => {
+    const numericValue = Number(value);
 
-        if (value === undefined || value === null || value === "") {
-          return Promise.resolve();
-        }
+    if (value === undefined || value === null || value === "") {
+      return Promise.resolve();
+    }
 
-        if (isNaN(numericValue)) {
-          return Promise.reject("Amount must be a valid number");
-        }
+    if (isNaN(numericValue)) {
+      return Promise.reject("Amount must be a valid number");
+    }
 
-        // Allow 0 but not negative numbers
-        if (numericValue < 0) {
-          return Promise.reject("Amount cannot be negative");
-        }
+    if (numericValue < 0) {
+      return Promise.reject("Amount cannot be negative");
+    }
 
-        // Allow only 0 OR multiples of 100
-        if (numericValue !== 0 && numericValue % 100 !== 0) {
-          return Promise.reject(
-            "Amount must be ₹0 or in multiples of ₹100 (e.g., 100, 200, 300)"
-          );
-        }
+    if (numericValue !== 0 && numericValue % 100 !== 0) {
+      return Promise.reject(
+        "Amount must be ₹0 or multiples of ₹100"
+      );
+    }
 
-        if (numericValue > totalPackageAmount) {
-          return Promise.reject(
-            `Amount cannot exceed ₹${totalPackageAmount}`
-          );
-        }
+    if (numericValue > totalPackageAmount) {
+      return Promise.reject(
+        `Amount cannot exceed ₹${totalPackageAmount}`
+      );
+    }
 
-        return Promise.resolve();
-      },
-    },
+    return Promise.resolve();
+  },
+},
   ]}
 >
-  <Input type="number" min={0} step={100} />
+ <Input
+  type="number"
+  min={0}
+  step={100}
+  onChange={(e) => {
+    const val = e.target.value;
+
+    // 👇 force form to keep typed value
+    form.setFieldsValue({ amount: val });
+  }}
+/>
 </Form.Item>
 </Col>
 

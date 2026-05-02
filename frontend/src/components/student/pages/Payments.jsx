@@ -45,7 +45,7 @@ const Payments = () => {
     (state) => state.payment
   );
 
-  const totalFee = Number(progressData?.package_price) || 0;
+  const totalFee = Number(progressData?.package_price) || Number(localStorage.getItem("packagePrice")) || 0;
   const paidAmount = Number(progressData?.total_paid) || 0;
   const dueAmount = Number(progressData?.remaining_amount) || 0;
 
@@ -66,7 +66,12 @@ const Payments = () => {
 
     if (studentId) {
       dispatch(fetchStudentPaymentHistory(studentId));
-      dispatch(fetchStudentPaymentProgress(studentId));
+      dispatch(fetchStudentPaymentProgress(studentId)).then((action) => {
+        if (action.payload?.package_price) {
+          localStorage.setItem("packagePrice", action.payload.package_price);
+          // console.log("Package price stored in localStorage:", action.payload.package_price);
+        }
+      });
     }
   }, [dispatch]);
 
@@ -113,7 +118,7 @@ package:
   savedPackage ||
   "-",
       paidAmount: item.amount || 0,
-      packagePrice: item.package_price || 0,
+      packagePrice: item.package_price || Number(localStorage.getItem("packagePrice")) || 0,
       status:
       item.status === "fully_paid" ||
       item.status === "paid" ||
