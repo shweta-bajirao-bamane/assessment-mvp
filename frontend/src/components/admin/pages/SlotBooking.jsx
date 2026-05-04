@@ -14,6 +14,7 @@ import {
   DatePicker,
   Modal,
   Tabs,
+  message,
 } from "antd";
 import {
   PlusOutlined,
@@ -63,14 +64,13 @@ const SlotBooking = () => {
   const [pageSize, setPageSize] = useState(5);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [statsPeriod, setStatsPeriod] = useState("today"); // default period
+  const [statsPeriod, setStatsPeriod] = useState("today"); 
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState("create");
   const [rescheduleData, setRescheduleData] = useState(null);
   const [counsellorFilter, setCounsellorFilter] = useState(null);
-  const [activeTab, setActiveTab] = useState("booked"); // default tab
-
+  const [activeTab, setActiveTab] = useState("booked"); 
 
   /* ================= FETCH BOOKINGS ================= */
   useEffect(() => {
@@ -198,7 +198,7 @@ const SlotBooking = () => {
   };
 
   const handleSendReminder = (record) => {
-    const modal = Modal.confirm({
+    Modal.confirm({
       title: "Send Reminder?",
       content: `Send reminder to ${record.studentName}?`,
       okText: "Yes",
@@ -210,9 +210,8 @@ const SlotBooking = () => {
         return dispatch(sendCounsellingReminder(record.id))
           .unwrap()
           .then((res) => {
-            message.success(res.message || "Reminder sent");
-
-            modal.destroy(); // ✅ CLOSE MODAL AFTER SUCCESS
+            message.success(res.message || "Reminder sent successfully");
+            // Modal closes automatically after .then()
           })
           .catch((err) => {
             message.error(err || "Failed to send reminder");

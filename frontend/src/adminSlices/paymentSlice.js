@@ -9,7 +9,8 @@ import {
   fetchStudentPaymentHistoryApi,
   fetchStudentPaymentProgressApi,
   fetchPendingPaymentStudentsApi,
-  sendPaymentReminderApi
+  sendPaymentReminderApi,
+  fetchPaymentReceiptApi,
 } from "../adminApi/paymentApi";
 
 /* ================= SUBMIT PAYMENT ================= */
@@ -169,6 +170,18 @@ export const sendPaymentReminder = createAsyncThunk(
   }
 );
 
+/* ================= FETCH RECEIPT ================= */
+export const fetchPaymentReceipt = createAsyncThunk(
+  "payment/fetchReceipt",
+  async (paymentId, { rejectWithValue }) => {
+    try {
+      return await fetchPaymentReceiptApi(paymentId);
+    } catch (error) {
+      return rejectWithValue("Failed to fetch receipt");
+    }
+  }
+);
+
 /* ================= SLICE ================= */
 const paymentSlice = createSlice({
   name: "payment",
@@ -221,6 +234,9 @@ const paymentSlice = createSlice({
     reminderLoading: false,
     reminderSuccess: false,
     reminderError: null,
+
+    receiptLoading: false,
+    receiptError: null,
 
   },
 
@@ -522,7 +538,16 @@ const paymentSlice = createSlice({
         state.reminderError = action.payload;
       })
 
-
+      .addCase(fetchPaymentReceipt.pending, (state) => {
+        state.receiptLoading = true;
+      })
+      .addCase(fetchPaymentReceipt.fulfilled, (state) => {
+        state.receiptLoading = false;
+      })
+      .addCase(fetchPaymentReceipt.rejected, (state, action) => {
+        state.receiptLoading = false;
+        state.receiptError = action.payload;
+      })
   },
 });
 

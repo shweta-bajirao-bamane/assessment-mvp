@@ -18,11 +18,12 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   UploadOutlined,
+  DownloadOutlined,
 } from "@ant-design/icons";
 
 import UploadPaymentModal from "../modals/UploadPaymentModal";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchStudentPaymentHistory, fetchStudentPaymentProgress } from "../../../adminSlices/paymentSlice";
+import { fetchStudentPaymentHistory, fetchStudentPaymentProgress, fetchPaymentReceipt } from "../../../adminSlices/paymentSlice";
 
 const { Title, Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -99,34 +100,35 @@ const Payments = () => {
 
   const formattedHistory = historyList.map((item, index) => {
     const rawDate = item.payment_date || item.created_at;
-const savedProgram = localStorage.getItem("selectedProgram");
-const savedPackage = localStorage.getItem("selectedPackageName");
+    const savedProgram = localStorage.getItem("selectedProgram");
+    const savedPackage = localStorage.getItem("selectedPackageName");
     return {
       key: item.id || index,
+      studentId: item.student_id,
       srNo: index + 1,
       // program: item.program_name || item.program || "N/A",
       // package: item.package_name || item.package || "-",
       program:
-  item.program_name ||
-  item.program ||
-  savedProgram ||
-  "N/A",
+        item.program_name ||
+        item.program ||
+        savedProgram ||
+        "N/A",
 
-package:
-  item.package_name ||
-  item.package ||
-  savedPackage ||
-  "-",
+      package:
+        item.package_name ||
+        item.package ||
+        savedPackage ||
+        "-",
       paidAmount: item.amount || 0,
       packagePrice: item.package_price || Number(localStorage.getItem("packagePrice")) || 0,
       status:
-      item.status === "fully_paid" ||
-      item.status === "paid" ||
-      item.status === "verified"
-        ? "fully_paid"
-        : item.status === "partial_paid"
-        ? "partial_paid"
-        : "not_paid",
+        item.status === "fully_paid" ||
+          item.status === "paid" ||
+          item.status === "verified"
+          ? "fully_paid"
+          : item.status === "partial_paid"
+            ? "partial_paid"
+            : "not_paid",
       paymentMethod: item.method || "-",
       date: rawDate
         ? new Date(rawDate).toLocaleDateString("en-IN")
@@ -228,18 +230,84 @@ package:
     {
       title: "Action",
       key: "action",
-      render: (_, record) =>
-        record.status === "not_paid" ? (
-          <Button
-            type="primary"
-            size={isMobile ? "small" : "middle"}
-            icon={<CreditCardOutlined />}
-            onClick={() => navigate("/student/payment-page")}
-          >
-            {isMobile ? "Pay Now" : "Pay Now"}
-          </Button>
+      render: (_, record) => {
+        // 🔴 NOT PAID → Pay Now
+        if (record.status === "not_paid") {
+          return (
+            <Button
+              type="primary"
+              size={isMobile ? "small" : "middle"}
+              icon={<CreditCardOutlined />}
+              onClick={() => navigate("/student/payment-page")}
+            >
+              Pay Now
+            </Button>
+          );
+        }
 
-        ) : (
+        // 🟢 FULLY PAID → View Invoice (ENABLED ✅)
+        if (record.status === "fully_paid") {
+          return (
+            <div style={{ display: "flex", gap: 8 }}>
+
+              {/* 🔍 VIEW BUTTON */}
+              <Button
+                size={isMobile ? "small" : "middle"}
+                icon={<FileTextOutlined />}
+                onClick={async () => {
+                  try {
+                    const studentId = localStorage.getItem("studentId");
+
+                    const blob = await dispatch(
+                      fetchPaymentReceipt(studentId)
+                    ).unwrap();
+
+                    const url = window.URL.createObjectURL(blob);
+                    window.open(url, "_blank");
+
+                  } catch (error) {
+                    console.error("View failed", error);
+                  }
+                }}
+              >
+                {isMobile ? "View Receipt" : "View Receipt"}
+              </Button>
+
+              {/* ⬇ DOWNLOAD BUTTON */}
+              <Button
+                size={isMobile ? "small" : "middle"}
+                icon={<DownloadOutlined />}
+                onClick={async () => {
+                  try {
+                    const studentId = localStorage.getItem("studentId");
+
+                    const blob = await dispatch(
+                      fetchPaymentReceipt(studentId)
+                    ).unwrap();
+
+                    const url = window.URL.createObjectURL(blob);
+
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = `Invoice.pdf`;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+
+                  } catch (error) {
+                    console.error("Download failed", error);
+                  }
+                }}
+              >
+                {isMobile ? "Download" : "Download"}
+              </Button>
+
+            </div>
+          );
+        }
+
+        // 🟡 PARTIAL PAID → Optional behavior
+        return (
           <Button
             size={isMobile ? "small" : "middle"}
             icon={<FileTextOutlined />}
@@ -247,8 +315,9 @@ package:
           >
             {isMobile ? "Invoice" : "View Invoice"}
           </Button>
-        ),
-    },
+        );
+      },
+    }
   ];
 
 

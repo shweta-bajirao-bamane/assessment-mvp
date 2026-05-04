@@ -15,6 +15,7 @@ import {
   Divider,
   Empty,
   Spin,
+  Input,
 } from "antd";
 import {
   TeamOutlined,
@@ -26,6 +27,7 @@ import {
   FileTextOutlined,
   EyeOutlined,
   DownloadOutlined,
+  SearchOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import adminTheme from "../../../theme/adminTheme";
@@ -56,6 +58,7 @@ const CounsellorDashboard = () => {
   });
   const [locationModal, setLocationModal] = useState(false);
   const [reportLoading, setReportLoading] = useState(true); // Add this state
+  const [searchText, setSearchText] = useState("");
   const dispatch = useDispatch();
 
   const { students, studentsLoading, notes } = useSelector(
@@ -104,6 +107,20 @@ const CounsellorDashboard = () => {
       engineering_test_analysis: item.engineering_test_analysis,
 
     };
+  });
+
+  // Filter sessions based on search text
+  const filteredSessions = upcomingSessions.filter((session) => {
+    if (!searchText) return true;
+    const searchLower = searchText.toLowerCase();
+    return (
+      session.studentName?.toLowerCase().includes(searchLower) ||
+      session.studentEmail?.toLowerCase().includes(searchLower) ||
+      session.date?.toLowerCase().includes(searchLower) ||
+      session.mode?.toLowerCase().includes(searchLower) ||
+      session.preferredMode?.toLowerCase().includes(searchLower) ||
+      session.status?.toLowerCase().includes(searchLower)
+    );
   });
 
   const getExtensionFromUrl = (url = "") => {
@@ -470,16 +487,29 @@ const CounsellorDashboard = () => {
       <Row style={{ marginTop: 30 }}>
         <Col span={24}>
           <Card title={`All Sessions (${upcomingSessions.length})`}>
+            {/* Search Box */}
+            <Row style={{ marginBottom: 16 }}>
+              <Col xs={24} md={12}>
+                <Input
+                  prefix={<SearchOutlined />}
+                  placeholder="Search by student name, email, date, mode, or status..."
+                  allowClear
+                  value={searchText}
+                  onChange={(e) => setSearchText(e.target.value)}
+                  style={{ width: "100%" }}
+                />
+              </Col>
+            </Row>
             <div style={{ overflowX: "auto" }}>
               <Table
                 columns={columns}
-                dataSource={upcomingSessions}
+                dataSource={filteredSessions}
                 loading={studentsLoading}
                 rowKey="id"
                 scroll={{ x: 1150 }}
                 pagination={{
                   ...pagination,
-                  total: upcomingSessions.length,
+                  total: filteredSessions.length,
                   showSizeChanger: true,
                   pageSizeOptions: ["5", "10", "20", "50"],
                 }}

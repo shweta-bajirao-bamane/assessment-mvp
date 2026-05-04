@@ -37,6 +37,7 @@ import UploadPaymentModal from "../modals/UploadPaymentModal";
 import { fetchPaymentStats, fetchPayments, sendPaymentReminder } from "../../../adminSlices/paymentSlice";
 import { fetchActivePrograms } from "../../../adminSlices/programSlice";
 import { fetchPackagesByProgram, clearPackages } from "../../../adminSlices/packageSlice";
+import { sendHandholdingPaymentReminder } from "../../../hhSlices/handholdingPaymentSlice";
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -341,7 +342,10 @@ const PaymentManagement = () => {
         try {
           setReminderLoadingId(id); // ✅ FIXED
 
-          const res = await dispatch(sendPaymentReminder(id)).unwrap(); // ✅ FIXED
+  const res =
+  activeTab === "handholding"
+    ? await dispatch(sendHandholdingPaymentReminder(id)).unwrap()
+    : await dispatch(sendPaymentReminder(id)).unwrap();
 
           message.success(res?.message || "Reminder sent successfully");
 
@@ -356,34 +360,47 @@ const PaymentManagement = () => {
   };
 
 
-  const handleBulkSendReminder = async () => {
-    if (selectedRowKeys.length === 0) return;
+ const handleBulkSendReminder = async () => {
+  if (selectedRowKeys.length === 0) return;
 
-    setReminderLoadingId("bulk"); // show loading for bulk
+  setReminderLoadingId("bulk");
 
-    try {
-      // Get student IDs from selected rows
-      const studentIds = filteredData
-        .filter((p) => selectedRowKeys.includes(p.key))
-        .map((p) => p.originalData?.student_id)
-        .filter(Boolean);
+  try {
+    const selectedPayments = filteredData.filter((p) =>
+      selectedRowKeys.includes(p.key)
+    );
 
-      // Send reminders for each student
-      await Promise.all(studentIds.map((id) => dispatch(sendPaymentReminder(id)).unwrap()));
+    const ids = selectedPayments
+      .map((p) =>
+        activeTab === "handholding"
+          ? p.originalData?.handholding_participant_id
+          : p.originalData?.student_id
+      )
+      .filter(Boolean);
 
-      import("antd").then(({ message }) => {
-        message.success(`Reminder sent to ${studentIds.length} students!`);
-      });
-
-      setSelectedRowKeys([]); // clear selection
-    } catch (error) {
-      import("antd").then(({ message }) => {
-        message.error("Failed to send reminders");
-      });
-    } finally {
-      setReminderLoadingId(null);
+    if (ids.length === 0) {
+      message.error("No valid IDs found");
+      return;
     }
-  };
+
+    await Promise.all(
+      ids.map((id) =>
+        activeTab === "handholding"
+          ? dispatch(sendHandholdingPaymentReminder(id)).unwrap()
+          : dispatch(sendPaymentReminder(id)).unwrap()
+      )
+    );
+
+  const label = activeTab === "handholding" ? "users" : "students";
+
+message.success(`Reminder sent to ${ids.length} ${label}!`);
+    setSelectedRowKeys([]);
+  } catch (error) {
+    message.error("Failed to send reminders");
+  } finally {
+    setReminderLoadingId(null);
+  }
+};
 
 
 
