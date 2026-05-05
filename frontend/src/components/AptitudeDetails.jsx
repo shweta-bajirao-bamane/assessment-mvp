@@ -127,8 +127,8 @@ const videoRef = useRef(null);
       >
         <div
           style={{
-            height: isMobile ? "240px" : "calc(100vh - 60px)",
-            minHeight: isMobile ? "240px" : "auto",
+              aspectRatio: "4 / 5",
+            maxHeight: isMobile ? "300px" : "600px",
             borderRadius: "16px",
             overflow: "hidden",
             boxShadow: "0 10px 30px rgba(0,0,0,0.15)",
@@ -141,7 +141,7 @@ const videoRef = useRef(null);
             style={{
               width: "100%",
               height: "100%",
-              objectFit: "cover",
+              objectFit: "contain",
             }}
           />
         </div>
