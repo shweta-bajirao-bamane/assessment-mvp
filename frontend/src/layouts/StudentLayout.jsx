@@ -486,7 +486,7 @@ export default function StudentLayout() {
               >
 
                 {/* LOGO */}
-                <img
+                {/* <img
                   src="/Abhinav-logo.jpg"
                   alt="Student Panel"
                   style={{
@@ -495,7 +495,7 @@ export default function StudentLayout() {
                     objectFit: "contain",
                     marginBottom: 6,
                   }}
-                />
+                /> */}
 
                 <div
                   style={{
@@ -566,7 +566,7 @@ export default function StudentLayout() {
                 }}
               >
                 {/* LOGO */}
-                <img
+                {/* <img
                   src="/Abhinav-logo.jpg"
                   alt="Career Counselling"
                   style={{
@@ -575,7 +575,7 @@ export default function StudentLayout() {
                     objectFit: "contain",
                     marginBottom: 6,
                   }}
-                />
+                /> */}
 
                 {/* TITLE */}
                 <div

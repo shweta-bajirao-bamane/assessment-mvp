@@ -163,7 +163,7 @@ const HHLogin = () => {
                         >
                             {/* LOGO */}
                             <div style={{ marginBottom: 20 }}>
-                                <img
+                                {/* <img
                                     src="/Abhinav-logo.jpg"
                                     alt="Career Counselling"
                                     style={{
@@ -172,7 +172,16 @@ const HHLogin = () => {
                                         objectFit: "contain",
                                         marginBottom: 6,
                                     }}
-                                />
+                                >
+                                    {/* <img
+                                        src="/Abhinav-logo.jpg"
+                                        alt="Career Counselling"
+                                        style={{
+                                            width: 150,
+                                            height: "auto",
+                                            objectFit: "contain",
+                                        }}
+                                    /> */}
 
                                 <div
                                     style={{

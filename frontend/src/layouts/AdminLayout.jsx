@@ -453,9 +453,7 @@ const AdminLayout = () => {
       style: { marginBottom: 12 },
     },
 
-
-
-        (role === "admin" || role === "superadmin") && {
+  (role === "admin" || role === "superadmin") && {
       key: "/s-admin/eventOutreach",
       icon: <CalendarFilled />, // you can change icon
       label: (
@@ -470,8 +468,6 @@ const AdminLayout = () => {
       },
       style: { marginBottom: 12 },
     },
-
-
 
 
 // ✅ Advertisement Menu Item
@@ -661,9 +657,7 @@ const AdminLayout = () => {
             }}
           >
             <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-              {/* BRANDING */}
-
-              {/* BRANDING */}
+           
               <div
                 style={{
                   padding: "20px 16px",
@@ -672,8 +666,8 @@ const AdminLayout = () => {
                 }}
                 onClick={() => navigate(getDashboardPath())}
               >
-                {/* LOGO */}
-                <img
+            
+                {/* <img
                   src="/Abhinav-logo.jpg"
                   alt="Career Counselling"
                   style={{
@@ -682,9 +676,9 @@ const AdminLayout = () => {
                     objectFit: "contain",
                     marginBottom: 8,
                   }}
-                />
+                /> */}
 
-                {/* TITLE */}
+                
                 <div
                   style={{
                     fontSize: 18,
@@ -696,7 +690,6 @@ const AdminLayout = () => {
                   Career Counselling
                 </div>
 
-                {/* SUBTITLE */}
                 <div
                   style={{
                     fontSize: 11,
@@ -712,13 +705,13 @@ const AdminLayout = () => {
               </div>
 
 
-              {/* MENU - scrollable with small width scrollbar */}
+            
               <div
                 style={{
                   flex: 1,
                   overflowY: "auto",
                   padding: "10px 16px",
-                  scrollbarWidth: "thin", // Firefox
+                  scrollbarWidth: "thin", 
                 }}
               >
                 {MenuContent}
@@ -769,7 +762,7 @@ const AdminLayout = () => {
                   setDrawerVisible(false); // close drawer
                 }}
               >
-                <img
+                {/* <img
                   src="/Abhinav-logo.jpg"
                   alt="Career Counselling"
                   style={{
@@ -777,7 +770,7 @@ const AdminLayout = () => {
                     height: "auto",
                     objectFit: "contain",
                   }}
-                />
+                /> */}
 
                 <div>
                   <div
