@@ -64,6 +64,7 @@ import SeminarWebinarManagement from "./components/admin/pages/SeminarWebinarMan
 import Advertisement from "./components/admin/pages/Advertisement";
 import HhProfile from "./components/hh-users/pages/HhProfile";
 import HhPaymentPage from "./components/hh-users/pages/HhPaymentPage";
+import ProgramSelection from "./components/student/pages/ProgramSelection";
 
 
 
@@ -79,6 +80,7 @@ const App = () => {
         {/* <Route path="/" element={<StudentLogin />} /> */}
         {/* <Route path="/forgot_password" element={<Forgot_Password />} /> 
         <Route path="/reset_password" element={<Reset_Password />} />  */}
+        <Route path="program-selection" element={<ProgramSelection />} />
 
 
           {/* =================== ADMIN AUTH ROUTES ===================== */}

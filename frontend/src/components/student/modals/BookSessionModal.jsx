@@ -266,7 +266,7 @@ const filteredSlots = slotsByDate.filter((slot) => {
                   </Select>
                 </Col>
 
-                <Col xs={24} md={12}>
+                {/* <Col xs={24} md={12}>
                   <Text strong><UserOutlined /> Normal Counsellor (Optional)</Text>
                   <Select
                     placeholder="Select Normal Counsellor"
@@ -279,7 +279,7 @@ const filteredSlots = slotsByDate.filter((slot) => {
                       <Select.Option key={c.id} value={c.id}>{c.first_name} {c.last_name}</Select.Option>
                     ))}
                   </Select>
-                </Col>
+                </Col> */}
 
                 <Col xs={24} md={12}>
                   <Text strong><CalendarOutlined /> Select Date *</Text>
@@ -320,7 +320,7 @@ const filteredSlots = slotsByDate.filter((slot) => {
                           height: 48,
                         }}
                       >
-                        {slot.start_time} - {slot.end_time}
+                        {slot.start_time}
                        
                       </Button>
                     </Col>
@@ -387,7 +387,7 @@ const filteredSlots = slotsByDate.filter((slot) => {
                   <br />
                   <Text strong>
                     {selectedSlot
-                      ? `${selectedSlot.start_time} - ${selectedSlot.end_time}`
+                      ? `${selectedSlot.start_time}`
                       : "Not selected"}
                   </Text>
                 </div>
