@@ -70,8 +70,59 @@ const WelcomeEnquiry = () => {
     setIsModalOpen(true);
   };
 
+const serviceRouteMap = {
+  "Engineering-Paid Whatsapp Group":
+    "/engineering-paid-group-service",
+
+  "Engineering-End to End Councelling Service":
+    "/engineering-end-to-end-counselling",
+
+  "Medical-Paid Whatsapp Group":
+    "/medical-paid-group-service",
+
+  "Medical-End to End Medical Counselling":
+    "/medical-end-to-end-counselling",
+
+  "Law-Paid Whatsapp Group":
+    "/law-service",
+
+  "PG Counselling-Paid Whatsapp Group":
+    "/pg-counselling-service",
+
+  "OCI/NRI/CIWG/PIO Engineering-Paid Whatsapp Group":
+    "/engineering-oci-nri-paid-group-service",
+  
+  "11th Admission-Free Whatsapp Group":
+    "/11th-admission-free-group-service",
+
+  "Abroad Counselling-Expert Abroad Counselling Service":
+    "/abroad-counselling-service",
+
+  "Admission Counselling-Expert Engineering Online Session":
+    "/admission-counselling-service",
+
+  "BBA-Paid Whatsapp Group":
+    "/bba-paid-group-service",
+  
+  "Hand Holding Program-Hand Holding":
+    "/handholding-program-service",
+
+  "Design & Architecture-Paid Whatsapp Group":
+    "/design-arch-paid-group-service",
+
+  "Aptitude Test Counselling-Aptitude Test For 8th-9th std":
+    "/8-9-aptitude-service",
+
+  "Aptitude Test Counselling-Aptitude Test Of 10th STD":
+    "/10th-aptitude-service",
+
+  "Aptitude Test Counselling-Aptitude Test Of 11th-12th STD":
+    "/11-12-aptitude-service",
+
+};
+
   return (
-    <div style={{ padding: "20px", background: "#f4f7fb", minHeight: "100vh" }}>
+    <div style={{ padding: "20px", background: "#f4f7fb", minHeight: "auto" }}>
       {/* TITLE */}
       <Title
         level={3}
@@ -97,7 +148,7 @@ const WelcomeEnquiry = () => {
           gutter={[24, 24]}
           justify="center"
           style={{
-            maxWidth: 1200,
+            maxWidth: 1320,
             margin: "0 auto",
           }}
         >
@@ -107,11 +158,19 @@ const WelcomeEnquiry = () => {
               programIconColorMap["Others"];
 
             return (
-              <Col xs={24} sm={12} md={8} key={program.id}>
+              <Col
+                xs={24}
+                sm={12}
+                lg={6}
+                key={program.id}
+                style={{ display: "flex" }}
+              >
                 <Card
                   hoverable
                   onClick={() => handleProgramClick(program)}
                   style={{
+                    width: "100%",
+                    height: "100%",
                     borderRadius: 28,
                     overflow: "hidden",
                     cursor: "pointer",
@@ -120,7 +179,7 @@ const WelcomeEnquiry = () => {
                     backdropFilter: "blur(14px)",
                     boxShadow: "0 12px 35px rgba(15,23,42,0.08)",
                     transition: "all 0.35s ease",
-                    height: 300,
+                    minHeight: 380,
                     position: "relative",
                   }}
                   bodyStyle={{
@@ -179,8 +238,13 @@ const WelcomeEnquiry = () => {
                       margin: 0,
                       fontWeight: 750,
                       color: "#111827",
-                      fontSize: 26,
-                      lineHeight: 1.2,
+                      fontSize: 20,
+                      lineHeight: 1.3,
+                      wordWrap: "break-word",
+                      overflowWrap: "break-word",
+                      minHeight: "auto",
+                      maxHeight: 100,
+                      overflow: "hidden",
                     }}
                   >
                     {program.name}
@@ -190,10 +254,12 @@ const WelcomeEnquiry = () => {
                   <div
                     style={{
                       marginTop: 12,
+                      marginBottom: "auto",
                       color: "#6B7280",
                       fontSize: 15,
-                      lineHeight: 1.7,
+                      lineHeight: 1.6,
                       minHeight: 48,
+                      paddingBottom: 16,
                     }}
                   >
                     Explore counselling services and admission guidance
@@ -207,7 +273,8 @@ const WelcomeEnquiry = () => {
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      paddingTop: 24,
+                      paddingTop: 16,
+                      borderTop: "1px solid #E5E7EB",
                     }}
                   >
                     <span
@@ -279,24 +346,33 @@ const WelcomeEnquiry = () => {
   ) : packages.length === 0 ? (
     <Empty description="No services found" />
   ) : (
-    <Row gutter={[24, 24]}>
+    <Row gutter={[24, 24]} align="stretch">
       {packages.map((pkg) => (
-        <Col xs={24} md={12} key={pkg.id}>
+        <Col xs={24} md={12} key={pkg.id} style={{ display: "flex" }}>
           <Card
             hoverable
+            // onClick={() => {
+            //   navigate("/counselling-service", {
+            //     state: {
+            //       fromWelcomePage: true,
+            //       programId: activeProgramId,
+            //       programName: activeProgramName,
+            //       packageId: pkg.id,
+            //       packageName: pkg.name,
+            //       isAptitude: pkg.aptitude_test,
+            //     },
+            //   });
+            // }}
             onClick={() => {
-              navigate("/counselling-service", {
-                state: {
-                  fromWelcomePage: true,
-                  programId: activeProgramId,
-                  programName: activeProgramName,
-                  packageId: pkg.id,
-                  packageName: pkg.name,
-                  isAptitude: pkg.aptitude_test,
-                },
-              });
-            }}
+ const routeKey = `${activeProgramName}-${pkg.name}`;
+
+navigate(
+  serviceRouteMap[routeKey] || "/services/default"
+);
+}}
             style={{
+              width: "100%",
+              height: "100%",
               borderRadius: 24,
               overflow: "hidden",
               border: "1px solid #E5E7EB",

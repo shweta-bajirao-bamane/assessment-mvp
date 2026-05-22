@@ -388,7 +388,7 @@ const isReportAvailable =
                         <div key={c.id}>
                           <Text strong>{c.name}</Text>
                           <br />
-                          <Tag>{c.role}</Tag>
+                          <Tag>Counsellor</Tag>
                         </div>
                       ))
                     ) : (
