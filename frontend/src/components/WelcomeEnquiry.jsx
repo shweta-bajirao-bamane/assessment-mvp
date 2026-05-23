@@ -476,7 +476,7 @@ navigate(
             </div>
 
             {/* DESCRIPTION */}
-            <div
+            {/* <div
               style={{
                 fontSize: 14,
                 color: "#6B7280",
@@ -487,7 +487,7 @@ navigate(
               Personalized counselling and expert guidance
               designed to help students achieve their academic
               goals.
-            </div>
+            </div> */}
 
             {/* PRICE */}
             <div

@@ -14,7 +14,7 @@ const axiosInstance = axios.create({
 // 👇 PUBLIC ENDPOINTS
 const publicEndpoints = [
   "/forgot-password/",
-  "/login/",
+  "/login/", 
   "/reset-password/",
   "/verify-otp/",
   // "/program-package/get-programs/",
