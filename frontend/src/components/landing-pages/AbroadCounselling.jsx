@@ -1,100 +1,125 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
+const benefits = [
+  { icon: "🎯", title: "Personalized Roadmap", desc: "Tailored admission plan aligned to your goals and target universities." },
+  { icon: "🧭", title: "End-to-end Support", desc: "From inquiry to enrollment — continuous guidance at every step." },
+  { icon: "📚", title: "Test Prep Resources", desc: "Guidance & resources for SAT, ACT, TOEFL, IELTS and more." },
+  { icon: "📝", title: "Application Assistance", desc: "Help with essays, forms, and document preparation for each university." },
+  { icon: "🌍", title: "Global Admission Insights", desc: "Comprehensive knowledge of procedures, criteria, and trends worldwide." },
+  { icon: "🤝", title: "Post-Admission Support", desc: "Enrollment follow-up, pre-departure briefings and ongoing help." },
+];
+
 export default function AbroadCounselling() {
-  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const phone1 = "9922695424";
+  const phone2 = "8208030557";
+  const orgName = "Abhinav Career Scope, Pune";
+  const defaultPackageName = "Abroad Admission Counselling";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const phone1 = "+91 992 269 5424";
-  const phone2 = "+91 820 803 0557";
-
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello ${orgName}, I want to book counselling for ${defaultPackageName}.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT (IMAGE SAME) */}
-      <div className="left">
-        <div className="flyer-card">
-          <img src="/Abroad-Counselling-Flayer.jpeg" alt="Abroad Counselling Flyer" />
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
+          <img src="/Abroad-Counselling-Flayer.jpeg" alt="Abroad Admission Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
 
-          {/* 🔽 SCROLL CONTENT */}
-          <div className="scroll-content">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Providing Continuous Support From Inquiry To Enrollment & Beyond.</p>
 
-            <h1>ABROAD ADMISSION COUNSELLING</h1>
+            <div className="law-desc">
+              <p>Providing Personalized Support Tailored To Individual Goals & Aspirations.</p>
+              <p>Guidance & Resources For Standardized Tests Like SAT, ACT, TOEFL, & IELTS.</p>
+              <p>Assistance With Application Completion, Essay Writing, & Document Preparation.</p>
+              <p>Comprehensive Knowledge Of Global Admission Procedures, Criteria, & Patterns.</p>
+              <p className="join-cta">Join now to make your admission journey seamless and informed!</p>
 
-            <p><b>abroad counselling - expert Abroad counseling service</b></p>
-
-            <div className="list-cards">
-
-              <div className="list-card">
-                <b>Providing Continuous Support From Inquiry To Enrollment & Beyond.</b>
+              <div className="contact-block mt-4">
+                <div className="org-name">🏦 {orgName}</div>
+                <div className="org-phones">📞 {phone1} / {phone2}</div>
               </div>
+            </div>
 
-              <div className="list-card">
-                <b>Offering Personalized Support Tailored To Individual Goals & Aspirations.</b>
+            <div className="sec-head">What you get</div>
+
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="sec-head">Your counselor</div>
+
+            <div className="mentor-card">
+              <div className="mentor-avatar">AC</div>
+              <div className="mentor-info">
+                <h4>Abhinav Career Scope</h4>
+                <p>
+                  Experienced international admissions counselors providing personalized strategies,
+                  document review and interview prep to maximize your chances.
+                </p>
+                <span className="award-pill">🌟 Trusted Overseas Admissions Partner</span>
               </div>
+            </div>
 
-              <div className="list-card">
-                <b>Guidance & Resources For Standardized Tests Like SAT, ACT, TOEFL, & IELTS.</b>
-              </div>
-
-              <div className="list-card">
-                <b>Assistance With Application Completion, Essay Writing, & Document Preparation.</b>
-              </div>
-
-              <div className="list-card">
-                <b>Comprehensive Knowledge Of Global Admission Procedures, Criteria, & Patterns.</b>
-              </div>
-
-              <div className="list-card">
-                <b>Join now to make your admission journey seamless and informed!</b>
-              </div>
-
-            </div><br></br>
-
-            <h3>🏦 Abhinav Career Scope, Pune</h3>
-
-            <p>📞 9922695424 / 8208030557</p>
-
+            <div className="loc-row">
+              📍 Pune, India
+            </div>
           </div>
 
-          {/* 🔽 STICKY FOOTER */}
-          <div className="fixed-bottom">
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
 
-            <div>
-              <h3>WhatsApp / Call</h3>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              <b>Abhinav Career Scope</b> — Perfect Career Guide
+            <div className="footer-brand">
+              <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
 
         </div>
       </div>
-
     </div>
   );
 }

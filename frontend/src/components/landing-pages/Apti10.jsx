@@ -1,131 +1,164 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
 export default function Apti10() {
-  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const phone1 = "+91 9922695424";
+  const phone2 = "+91 8208030557";
+  const orgName = "Abhinav Career Scope, Pune";
+  const defaultPackageName = "Aptitude Test Of 10th Std (5k)";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const phone1 = "+91 992 269 5424";
-  const phone2 = "+91 820 803 0557";
-
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello ${orgName}, I want to book the Aptitude Test (10th-12th).`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
-          <img src="/8-12Aptitude-Flayer.jpeg" alt="10th Aptitude Flyer" />
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
+          <img src="/8-12Aptitude-Flayer.jpeg" alt="Aptitude Test Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
 
-          {/* SCROLLABLE CONTENT */}
-          <div className="scroll-content">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
 
-            <h1>Career Guidance for 10th Students</h1>
-
-            <p>
-              Finished or preparing for your 10th board exams? 🎯
-              Confused about choosing the right stream after 10th?
+            <p className="law-desc">
+              The aptitude test can be completed online from home using a laptop or computer with an internet connection. You will receive a test link via email. The test takes approximately 2 hours and requires no prior preparation.
             </p>
 
-            <p>
-              Choosing between <b>Science, Commerce, Arts, Diploma, or other career paths</b> can feel overwhelming. 
-              <b> Abhinav Career Scope</b> helps students make confident and informed decisions based on their interests, strengths, and future goals. 🚀
+            <p className="law-desc">
+              All questions are objective, and there is no pass or fail — it’s designed for students of ICSE, IB, CBSE, and State Boards.
             </p>
 
-            <h3>🌟 Meet Your Mentor: Reena Bhutada</h3>
+            <div className="sec-head">Important Steps</div>
 
-            <p>
-              Learn from <b>Reena Bhutada</b>, a National Award-Winning Career Counselor, who has guided thousands of students toward successful academic and career journeys.
-            </p>
-
-            <h3>🧠 What We Offer</h3>
-
-            <p>
-              Our career guidance program for 10th students is specially designed to help students select the right stream and career direction with clarity and confidence.
-            </p>
-
-            <div className="list-cards">
-
-              <div className="list-card">
-                <b>Scientific Aptitude Test</b>
-                <p>
-                  Discover your strengths, personality, interests, and skills through professional aptitude analysis.
-                </p>
+            <div className="benefit-grid">
+              <div className="b-card">
+                <span className="b-icon">📌</span>
+                <h4>Complete Sections</h4>
+                <p>Aptitude, Interest, Study Habits, Aspired Career & Personality Test.</p>
               </div>
 
-              <div className="list-card">
-                <b>Stream Selection Guidance</b>
-                <p>
-                  Get expert guidance to choose the right stream after 10th based on your capabilities and career goals.
-                </p>
+              <div className="b-card">
+                <span className="b-icon">📄</span>
+                <h4>Report Generation</h4>
+                <p>Color report generated within 3–4 days after completion.</p>
               </div>
 
-              <div className="list-card">
-                <b>Career Counselling Sessions</b>
-                <p>
-                  Personalized counselling for students and parents to explore future career opportunities and educational paths.
-                </p>
+              <div className="b-card">
+                <span className="b-icon">📅</span>
+                <h4>Session Booking</h4>
+                <p>Counseling scheduled based on available time slots.</p>
               </div>
 
+              <div className="b-card">
+                <span className="b-icon">✅</span>
+                <h4>No Preparation Needed</h4>
+                <p>Simple objective test designed for all boards.</p>
+              </div>
             </div>
 
-            <br />
+            <div className="sec-head">Counseling Procedure</div>
 
-            <h3>📚 Why Career Guidance After 10th?</h3>
+            <div className="benefit-grid">
+              <div className="b-card">
+                <span className="b-icon">🔎</span>
+                <h4>Report Explanation</h4>
+                <p>Detailed explanation of aptitude report.</p>
+              </div>
 
-            <ul>
-              <li>Choose the right stream with confidence</li>
-              <li>Understand future career opportunities</li>
-              <li>Avoid confusion and wrong career choices</li>
-              <li>Build a strong foundation for future success</li>
-            </ul>
+              <div className="b-card">
+                <span className="b-icon">🎯</span>
+                <h4>Goal Understanding</h4>
+                <p>Discussion with students & parents.</p>
+              </div>
 
-            <h3>📞 Get Started Today!</h3>
+              <div className="b-card">
+                <span className="b-icon">❓</span>
+                <h4>Doubt Solving</h4>
+                <p>Clear confusion about career choices.</p>
+              </div>
 
-            <p>
-              Your career journey begins with the right decision after 10th. Take the first step toward a brighter future today. 🌈
-            </p>
+              <div className="b-card">
+                <span className="b-icon">🧭</span>
+                <h4>Career Guidance</h4>
+                <p>Stream, exams, colleges, strategy & more.</p>
+              </div>
+            </div>
 
-            <ul>
-              <li>
-                Scan the QR Code in the flyer to join our WhatsApp Group for updates, counselling information, and career guidance tips.
-              </li>
-            </ul>
+            <div className="sec-head">Fee Structure</div>
 
+            <div className="law-desc">
+              <p>Online Aptitude Test + Color Report + 1.5 hr Counseling: <strong>₹5,000</strong></p>
+              <ul>
+                <li>Offline: ₹500 Registration + ₹4.5k during counseling</li>
+                <li>Online: ₹5k paid at registration</li>
+              </ul>
+              <p>Payment via Google Pay to <strong>9922695424</strong>. Share screenshot after payment.</p>
+            </div>
+
+            <div className="sec-head">Note</div>
+            <p className="law-desc">Aptitude Test Report will be shared on WhatsApp after the counseling session.</p>
+
+            <div className="sec-head">Contact</div>
+            <div className="law-desc">
+              <p>🏦 {orgName}</p>
+              <p>📞 {phone1} / {phone2}</p>
+            </div>
+
+            <div className="sec-head">Your Counselor</div>
+            <div className="mentor-card">
+              <div className="mentor-avatar">AC</div>
+              <div className="mentor-info">
+                <h4>Abhinav Career Scope</h4>
+                <p>Experienced counselors providing personalized strategies, report interpretation and follow-up support.</p>
+                <span className="award-pill">🌟 Trusted Career Partner</span>
+              </div>
+            </div>
+
+            <div className="loc-row">📍 Pune, India</div>
           </div>
 
-          {/* STICKY FOOTER */}
-          <div className="fixed-bottom">
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
 
-            <div>
-              <h3>Call Us Directly</h3>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              <b>Abhinav Career Scope</b> – Your Perfect Career Guide.
+            <div className="footer-brand">
+              <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
 
         </div>

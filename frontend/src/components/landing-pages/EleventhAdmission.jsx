@@ -1,125 +1,133 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function EleventhAdmission() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "📌", title: "Roundwise Updates", desc: "Real-time updates for each admission round and announcements." },
+  { icon: "🧾", title: "Document Checklist", desc: "Complete list of required documents to avoid last-minute issues." },
+  { icon: "📈", title: "Cutoff Insights", desc: "Trends and expected cut-offs to help you plan choices." },
+  { icon: "🎓", title: "PMC Scholarship Info", desc: "Guidance on scholarship opportunities and application steps." },
+  { icon: "🧭", title: "Bifocal Subject Selection", desc: "Expert advice to choose the right subject combination." },
+  { icon: "🏫", title: "Coaching Recommendations", desc: "Suggested coaching institutes based on needs and location." },
+];
 
+export default function EleventhAdmission() {
+  const navigate = useNavigate();
   const phone1 = "+91 992 269 5424";
   const phone2 = "+91 820 803 0557";
+  const defaultPackageName = "11th Admission State Board (Pune)";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to join the ${defaultPackageName} group / book counselling.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
           <img src="/11thAdmission-Flayer.png" alt="11th Admission Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
 
-          {/* 🔽 SCROLLABLE CONTENT */}
-          <div className="scroll-content">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Perfect Career Guide — WhatsApp Paid Group for Parents</p>
 
-            <h1>11th Admission State Board (Pune)</h1>
-
-            <p>
-              <b>Perfect Career Guide</b> — A dedicated WhatsApp group exclusively for parents to simplify the 11th admission journey.
+            <p className="law-desc">
+              A dedicated WhatsApp group exclusively for parents to simplify the 11th admission journey in Pune.
+              Get step-by-step guidance, roundwise updates, document checklists and expert advice to secure the best outcome for your child.
             </p>
 
-            <h3>🏫 Group Exclusively for Parents</h3>
+            <div className="sec-head">What you get</div>
 
-            <p>
-              Get complete guidance and real-time updates to ensure a smooth admission process.
-            </p>
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
+                </div>
+              ))}
+            </div>
 
-            <div className="list-cards">
+            <div className="sec-head">Program highlights</div>
 
-              <div className="list-card">
-                <b>PMC Scholarship</b>
-                <p>Detailed information and guidance on scholarship opportunities.</p>
+            <div className="benefit-grid">
+              <div className="b-card">
+                <span className="b-icon">🔎</span>
+                <h4>Roundwise Guidance</h4>
+                <p>Step-by-step support for each admission round to help you make timely choices.</p>
               </div>
 
-              <div className="list-card">
-                <b>Cut-Off Discussion</b>
-                <p>Understand trends and expected cut-offs for better decisions.</p>
+              <div className="b-card">
+                <span className="b-icon">📋</span>
+                <h4>Document Preparation</h4>
+                <p>Know exactly which documents are required and how to prepare them correctly.</p>
               </div>
 
-              <div className="list-card">
-                <b>Admission Process</b>
-                <p>Step-by-step support to complete the process smoothly.</p>
+              <div className="b-card">
+                <span className="b-icon">🧭</span>
+                <h4>Subject Selection Help</h4>
+                <p>Expert advice on bifocal and subject combinations aligned with future goals.</p>
               </div>
+            </div>
 
-              <div className="list-card">
-                <b>Roundwise Updates</b>
-                <p>Stay updated with each admission round and important announcements.</p>
+            <div className="sec-head">Your mentor</div>
+
+            <div className="mentor-card">
+              <div className="mentor-avatar">RB</div>
+              <div className="mentor-info">
+                <h4>Reena Bhutada</h4>
+                <p>
+                  National Award-Winning Career Counselor with extensive experience guiding parents and students through Pune's admission processes.
+                </p>
+                <span className="award-pill">🏆 National Award Winner</span>
               </div>
+            </div>
 
-              <div className="list-card">
-                <b>Document Requirement</b>
-                <p>Know all required documents beforehand to avoid last-minute issues.</p>
-              </div>
-
-              <div className="list-card">
-                <b>Bifocal Subject Selection</b>
-                <p>Expert guidance to choose the right subject combination.</p>
-              </div>
-
-              <div className="list-card">
-                <b>Frequently Asked Questions</b>
-                <p>Clear answers to common admission-related queries.</p>
-              </div>
-
-              <div className="list-card">
-                <b>Coaching Institute Selection</b>
-                <p>Recommendations for the best coaching institutes.</p>
-              </div>
-
-            </div><br></br>
-
-            <h3>📞 Contact Us</h3>
-
-            <p>
-              Get expert guidance and secure your child’s future with confidence.
-            </p>
-
-            <ul>
-              <li><b>Location:</b> Bavdhan, Pune</li>
-            </ul>
-
+            <div className="loc-row">
+              📍 Bavdhan, Pune, India
+            </div>
           </div>
 
-          {/* 🔽 STICKY FOOTER */}
-          <div className="fixed-bottom">
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
 
-            <div>
-              <h3>WhatsApp / Call</h3>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              <b>Abhinav Career Scope</b> — Perfect Career Guide
+            <div className="footer-brand">
+              🎓 <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
 
         </div>

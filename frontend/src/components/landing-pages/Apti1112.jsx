@@ -1,131 +1,132 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function Apti1112() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "🧭", title: "Scientific Aptitude Test", desc: "Understand strengths, personality and learning style." },
+  { icon: "🎯", title: "Career & Course Selection", desc: "Explore best courses, entrance exams and college pathways." },
+  { icon: "🤝", title: "Personalized Counselling", desc: "One-on-one sessions for students and parents." },
+  { icon: "📈", title: "Exam & College Strategy", desc: "Actionable plan for entrance exams and admissions." },
+  { icon: "💬", title: "Doubt Clearing", desc: "Resolve questions about streams, subjects and careers." },
+  { icon: "👥", title: "Follow-up Support", desc: "Guidance until decisions are implemented." },
+];
 
+export default function Apti1112() {
+  const navigate = useNavigate();
   const phone1 = "+91 992 269 5424";
   const phone2 = "+91 820 803 0557";
+  const defaultPackageName = "Career Guidance for 11th & 12th Students";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to book counselling for ${defaultPackageName}.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
           <img src="/8-12Aptitude-Flayer.jpeg" alt="11th 12th Aptitude Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
 
-          {/* SCROLLABLE CONTENT */}
-          <div className="scroll-content">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Get clarity on courses, exams and college choices with expert guidance.</p>
 
-            <h1>Career Guidance for 11th & 12th Students</h1>
-
-            <p>
-              Worried about your future career, college admissions, or competitive exams? 🎯
-              You are not alone.
+            <p className="law-desc">
+              Students in <strong>11th and 12th standard</strong> face critical academic and career decisions. Abhinav Career Scope helps you discover the best career opportunities based on aptitude, interests and future goals.
             </p>
 
-            <p>
-              Students in <b>11th and 12th standard</b> face some of the most important academic and career decisions of their lives. 
-              <b> Abhinav Career Scope</b> helps students discover the best career opportunities based on their interests, aptitude, and future goals. 🚀
-            </p>
+            <div className="sec-head">What you get</div>
 
-            <h3>🌟 Meet Your Mentor: Reena Bhutada</h3>
-
-            <p>
-              Get expert guidance from <b>Reena Bhutada</b>, a National Award-Winning Career Counselor, who has successfully guided thousands of students toward the right career path and higher education choices.
-            </p>
-
-            <h3>🧠 What We Offer</h3>
-
-            <p>
-              Our specially designed counselling program helps students gain clarity about courses, careers, entrance exams, and future opportunities.
-            </p>
-
-            <div className="list-cards">
-
-              <div className="list-card">
-                <b>Scientific Aptitude & Career Assessment</b>
-                <p>
-                  Understand your strengths, personality, interests, and career suitability through professional aptitude testing.
-                </p>
-              </div>
-
-              <div className="list-card">
-                <b>Career & Course Selection Guidance</b>
-                <p>
-                  Explore the best career options, degree courses, entrance exams, and college pathways according to your goals.
-                </p>
-              </div>
-
-              <div className="list-card">
-                <b>Personalized Counselling Sessions</b>
-                <p>
-                  One-on-one counselling sessions for students and parents to help make confident and informed career decisions.
-                </p>
-              </div>
-
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
+                </div>
+              ))}
             </div>
 
-            <br />
+            <div className="sec-head">Program highlights</div>
 
-            <h3>📚 Why Career Guidance Matters?</h3>
+            <div className="benefit-grid">
+              <div className="b-card">
+                <span className="b-icon">🔬</span>
+                <h4>Scientific Assessment</h4>
+                <p>Professional aptitude & career assessment to map strengths to options.</p>
+              </div>
 
-            <ul>
-              <li>Choose the right career path with confidence</li>
-              <li>Understand college and course opportunities</li>
-              <li>Get clarity about entrance exams and future planning</li>
-              <li>Avoid confusion, stress, and wrong career choices</li>
-            </ul>
+              <div className="b-card">
+                <span className="b-icon">🧭</span>
+                <h4>Course & Exam Roadmap</h4>
+                <p>Clear plan for subject choices, entrance exams and timelines.</p>
+              </div>
 
-            <h3>📞 Get Started Today!</h3>
+              <div className="b-card">
+                <span className="b-icon">📝</span>
+                <h4>Application & Prep Guidance</h4>
+                <p>Essay help, form guidance and exam preparation tips where needed.</p>
+              </div>
+            </div>
 
-            <p>
-              Your future deserves the right guidance. Take the first step toward a successful and fulfilling career today. 🌈
-            </p>
+            <div className="sec-head">Your mentor</div>
 
-            <ul>
-              <li>
-                Scan the QR Code in the flyer to join our WhatsApp Group for updates, counselling sessions, and career guidance tips.
-              </li>
-            </ul>
+            <div className="mentor-card">
+              <div className="mentor-avatar">RB</div>
+              <div className="mentor-info">
+                <h4>Reena Bhutada</h4>
+                <p>
+                  National Award-Winning Career Counselor with extensive experience guiding senior secondary students toward the right academic and career choices.
+                </p>
+                <span className="award-pill">🏆 National Award Winner</span>
+              </div>
+            </div>
 
+            <div className="loc-row">
+              📍 Pune, India
+            </div>
           </div>
 
-          {/* STICKY FOOTER */}
-          <div className="fixed-bottom">
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
 
-            <div>
-              <h3>Call Us Directly</h3>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              <b>Abhinav Career Scope</b> – Your Perfect Career Guide.
+            <div className="footer-brand">
+              <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
 
         </div>

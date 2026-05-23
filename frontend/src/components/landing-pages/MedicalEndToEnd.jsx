@@ -1,105 +1,112 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function MedicalEndToEnd() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "📘", title: "NEET UG Guidebook", desc: "Your essential manual for the admission journey." },
+  { icon: "🎥", title: "Expert Webinars", desc: "Unlimited sessions with industry veterans." },
+  { icon: "👩‍⚕️", title: "2 Counselling Sessions", desc: "Tailored advice to match your scores with the best possible options." },
+  { icon: "📊", title: "Post-Result Counselling", desc: "Strategy building once the results are out to maximize your chances." },
+  { icon: "📝", title: "Application Assistance", desc: "Expert help for AIQ, Deemed Universities, AFMC, AIIMS, and more." },
+];
 
+export default function MedicalEndToEnd() {
+  const navigate = useNavigate();
   const phone1 = "+91 992 269 5424";
   const phone2 = "+91 820 803 0557";
+  const defaultPackageName = "Medical End-to-End Admission Guidance";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to book counselling for ${defaultPackageName}.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
-          <img src="/Medical-EndToEnd-Flayer.jpeg" alt="Flyer" />
+    <div className="law-page">
+      <div className="law-wrapper">
+
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
+          <img src="/Medical-EndToEnd-Flayer.jpeg" alt="Medical Admission Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Abhinav Career Scope — Perfect Career Guide</p>
 
-          {/* 🔽 SCROLLABLE CONTENT */}
-          <div className="scroll-content">
-
-            <h1>Medical End-to-End Admission Guidance</h1>
-
-            <p className="intro">
+            <p className="law-desc">
               Navigating the road to a medical degree can be overwhelming, but you don't have to walk it alone! 🩺✨
               <br /><br />
-              <b>Abhinav Career Scope</b> presents <b>Medical End-to-End Admission Process Guidance</b>, simplifying every step from NEET exams to final allotment.
+              <strong>Abhinav Career Scope</strong> presents <strong>Medical End-to-End Admission Process Guidance</strong>, a comprehensive resource that simplifies every step from NEET exams to final college allotment.
             </p>
 
-            <h3>🏥 Complete Medical Admission Support</h3>
-            <p>
-              We provide a 360-degree approach so you don’t miss your dream college.
+            <div className="sec-head">🏥 Complete Medical Admission Support</div>
+            <p className="law-desc">
+              We provide a 360-degree approach to ensure you don't miss out on your dream college due to technical errors or lack of information.
             </p>
 
-            <div className="features">
-              <Feature title="NEET UG Guidebook" desc="Your essential manual for the admission journey." />
-              <Feature title="Expert Webinars" desc="Unlimited sessions with experts." />
-              <Feature title="2 Counselling Sessions" desc="Personalized career guidance." />
-              <Feature title="Post-Result Counselling" desc="Smart strategy after results." />
-              <Feature title="Application Assistance" desc="AIQ, AIIMS, AFMC & more." />
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
+                </div>
+              ))}
             </div>
 
-            <h3>🌐 Online + Offline Support</h3>
-            <p>
-              Join hundreds of NEET aspirants who trust us for their career journey.
+            <div className="sec-head">🌐 Online + Offline Support</div>
+            <p className="law-desc">
+              Whether you prefer a face-to-face consultation or the convenience of digital support, we’ve got you covered! Join the <strong>hundreds of NEET aspirants</strong> who have already trusted us with their careers.
             </p>
- <button
-              className="cta"
-              onClick={() =>
-                window.open(`https://wa.me/91${phone1.replace(/\D/g, "")}`)
-              }
-            >
-              💬 Book Counselling
-            </button>
-          </div>
 
-          {/* 🔽 FIXED BOTTOM */}
-          <div className="fixed-bottom">
+            
+            <p className="law-desc">
+              Your medical career is a high-stakes journey. Get the professional guidance you deserve.
+            </p>
+            <p className="law-desc">Scan the QR Code to join our exclusive WhatsApp Group for real-time updates.</p>
 
-           
-<div><h3>Connect with Us</h3>
-            <p>Your medical career deserves expert guidance.</p></div>
             
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
-            </div>
+            <div className="loc-row">📍 Bavdhan, Pune, India</div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              Abhinav Career Scope — Perfect Career Guide
-            </div>
-
+           
           </div>
 
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">Connect with Us</div>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
+            </div>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
+            </div>
+            <div className="footer-brand">
+              🩺 <strong>Abhinav Career Scope</strong> — Perfect Career Guide
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Feature({ title, desc }) {
-  return (
-    <div className="feature-card">
-      <div className="feature-title">{title}</div>
-      <div className="feature-desc">{desc}</div>
     </div>
   );
 }

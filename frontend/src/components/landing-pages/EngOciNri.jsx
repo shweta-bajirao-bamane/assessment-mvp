@@ -1,128 +1,108 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function EngOciNri() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "📑", title: "Document Verification", desc: "Check all your documents NOW to ensure anything missing can be completed well before critical deadlines." },
+  { icon: "🛣️", title: "Process Roadmap", desc: "Get a clear, detailed timeline of the entire admission process to stay ahead of the curve." },
+  { icon: "🏫", title: "College Insights", desc: "Explore all available options for colleges that cater to your specific quota and academic goals." },
+  { icon: "🎯", title: "Strategic Prioritization", desc: "Learn how to prioritize your choices based on results, preferred city, state, and your specific budget." },
+  { icon: "⏱️", title: "Real-Time Support", desc: "Stay updated with the latest instructions and ensure you are available for every critical step of the cycle." },
+];
 
+export default function EngOciNri() {
+  const navigate = useNavigate();
   const phone1 = "+91 992 269 5424";
   const phone2 = "+91 820 803 0557";
+  const defaultPackageName = "NRI / OCI / CIWG / PIO Engineering Admission 2026";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to book counselling for ${defaultPackageName}.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
-          <img src="/OCI-NRI-Flayer.jpeg" alt="OCI/NRI Flyer" />
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
+          <img src="/OCI-NRI-Flayer.jpeg" alt="NRI Admission Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Abhinav Career Scope — WhatsApp Paid Group</p>
 
-          {/* 🔽 SCROLLABLE CONTENT */}
-          <div className="scroll-content">
-
-            <h1>NRI / OCI / CIWG / PIO Engineering Admission 2026</h1>
-
-            <p>
-              Attention all OCI, NRI, CIWG, and PIO engineering aspirants! 🎓✨ Navigating the 2026 admission cycle requires precision, timing, and expert knowledge. <b>Abhinav Career Scope</b> is here to ensure your journey to a top engineering college is smooth and successful with our exclusive <b>Admission WhatsApp Paid Group!</b>
+            <p className="law-desc">
+              Attention all OCI, NRI, CIWG, and PIO engineering aspirants! 🎓✨ Navigating the 2026 admission cycle requires precision, timing, and expert knowledge. 
+              <strong> Abhinav Career Scope </strong> is here to ensure your journey to a top engineering college is smooth and successful with our exclusive 
+              <strong> Admission WhatsApp Paid Group!</strong>
             </p>
 
-            <h3>🚀 Why Join Our Specialized 2026 Admission Group?</h3>
+            <div className="sec-head">🚀 Why Join Our Specialized 2026 Admission Group?</div>
+            <p className="law-desc">We provide comprehensive support tailored to the unique needs of international and non-resident Indian students:</p>
 
-            <p>
-              We provide comprehensive support tailored to the unique needs of international and non-resident Indian students:
-            </p>
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
+                </div>
+              ))}
+            </div>
 
-            <div className="list-cards">
-
-              <div className="list-card">
-                <b>Document Verification</b>
+            <div className="sec-head">💼 Professional Mentorship</div>
+            <div className="mentor-card">
+              <div className="mentor-avatar">RB</div>
+              <div className="mentor-info">
+                <h4>Reena Bhutada</h4>
                 <p>
-                  Check all your documents NOW to ensure anything missing can be completed well before critical deadlines.keep all each and every word
+                  National Award-Winning Career Counselor with over 18 years of experience in career counseling and student advocacy, 
+                  specializing in bridging the gap between global education and employability.
                 </p>
+                <span className="award-pill">🏆 National Award Winner</span>
               </div>
+            </div>
 
-              <div className="list-card">
-                <b>Process Roadmap</b>
-                <p>
-                  Get a clear, detailed timeline of the entire admission process to stay ahead of the curve.
-                </p>
-              </div>
+           
 
-              <div className="list-card">
-                <b>College Insights</b>
-                <p>
-                  Explore all available options for colleges that cater to your specific quota and academic goals.
-                </p>
-              </div>
-
-              <div className="list-card">
-                <b>Strategic Prioritization</b>
-                <p>
-                  Learn how to prioritize your choices based on results, preferred city, state, and your specific budget.
-                </p>
-              </div>
-
-              <div className="list-card">
-                <b>Real-Time Support</b>
-                <p>
-                  Stay updated with the latest instructions and ensure you are available for every critical step of the cycle.
-                </p>
-              </div>
-
-            </div><br></br>
-
-            <h3>💼 Professional Mentorship</h3>
-
-            <p>
-              With over <b>18 years of experience</b> in career counseling and student advocacy, we specialize in bridging the gap between global education and employability. Let our expertise guide you toward your perfect engineering career.
-            </p>
-
-            <h3>📞 Connect With Us Today</h3>
-
-            <p>
-              Don't leave your 2026 engineering admission to chance. Join our paid WhatsApp group for premium updates and expert guidance.
-            </p>
-
-            <ul>
-              <li><b>Location:</b> Bavdhan, Pune, India</li>
-            </ul>
-
+            
           </div>
 
-          {/* 🔽 STICKY FOOTER */}
-          <div className="fixed-bottom">
-
-            <div>
-              <h3>Call / WhatsApp</h3>
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
-
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
-
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              <b>Abhinav Career Scope</b> — Perfect Career Guide
+            <div className="footer-brand">
+              🎓 <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
-
         </div>
       </div>
     </div>

@@ -1,106 +1,103 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function MedicalNeetGroup() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "📅", title: "Critical Timelines", desc: "Stay informed with all Important Dates for registrations, results, and rounds." },
+  { icon: "🛣️", title: "Process Roadmap", desc: "Understand complete Admission Process for AIQ, State Quota & Deemed Universities." },
+  { icon: "⚙️", title: "Technical Guidance", desc: "Get updates on Exams & Rules with smart Options Form Tips." },
+  { icon: "❓", title: "Expert Q&A", desc: "Get answers to questions about cutoffs and college selection." },
+];
 
+export default function MedicalNeetGroup() {
+  const navigate = useNavigate();
   const phone1 = "+91 992 269 5424";
   const phone2 = "+91 820 803 0557";
+  const defaultPackageName = "NEET Admission WhatsApp Group";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to join the ${defaultPackageName}.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
-          <img src="/Medical-WP-Flayer.jpeg" alt="Medicala Admission Flyer" />
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
+          <img src="/Medical-WP-Flayer.jpeg" alt="Medical Admission Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right" style={{ padding: 26 }}>
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Abhinav Career Scope — WhatsApp Paid Group</p>
 
-          {/* 🔽 SCROLLABLE CONTENT */}
-          <div className="scroll-content">
-
-            <h1>NEET Admission WhatsApp Group</h1>
-
-            <p>
-              Your medical career is a high-stakes journey—don't leave it to chance! 🩺✨ Navigating the NEET UG counseling process can be complex, but <b>Abhinav Career Scope</b> is here to ensure you stay ahead with our specialized <b>Admission WhatsApp Paid Group for NEET!</b>
+            <p className="law-desc">
+              Your medical career is a high-stakes journey—don't leave it to chance! 🩺✨ 
+              Navigating the NEET UG counseling process can be complex, but <strong>Abhinav Career Scope</strong> 
+              is here to ensure you stay ahead with our specialized <strong>Admission WhatsApp Paid Group for NEET!</strong>
+            </p>
+            <p className="law-desc">
+              Join a community of focused aspirants and receive real-time updates directly from experts 
+              to secure your dream seat in the medical field.
             </p>
 
-            <p>
-              Join a community of focused aspirants and receive real-time updates directly from experts to secure your dream seat in the medical field.
-            </p>
-
-            {/* ✅ INNER CARD */}
-            <div className="inner-card">
-              <h3>🏥 Why Join Our Medical Admission Group?</h3>
-
-              <div className="list-cards">
-
-                <div className="list-card">
-                  <b>Critical Timelines</b>
-                  <p>Stay informed with all Important Dates for registrations, results, and rounds.</p>
+            <div className="sec-head">🏥 Why Join Our Medical Admission Group?</div>
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
                 </div>
-
-                <div className="list-card">
-                  <b>Process Roadmap</b>
-                  <p>Understand complete Admission Process for AIQ, State Quota & Deemed Universities.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>Technical Guidance</b>
-                  <p>Get updates on Exams & Rules with smart Options Form Tips.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>Expert Q&A</b>
-                  <p>Get answers to questions about cutoffs and college selection.</p>
-                </div>
-
-              </div>
+              ))}
             </div>
-<br></br>
-            <h3>💼 Expert Mentorship</h3>
 
-            <p>
-              Led by <b>Reena Bhutada</b>, a National Award-Winning Career Counselor with over <b>18 years of experience</b>, we help bridge the gap between education and employability across India.
+            <div className="sec-head">💼 Expert Mentorship</div>
+            <p className="law-desc">
+              Led by <strong>Reena Bhutada</strong>, a National Award-Winning Career Counselor with over <strong>18 years of experience</strong>, 
+              Abhinav Career Scope is dedicated to bridging the gap between education and employability. 
+              We are your "Perfect Career Guide" from Bavdhan, Pune, helping students across India achieve their medical aspirations.
             </p>
+
+            <div className="loc-row">📍 Bavdhan, Pune, India</div>
+
+            
           </div>
 
-          {/* 🔽 STICKY FOOTER */}
-          <div className="fixed-bottom">
-
-            <div>
-              <h3>Connect with Us</h3>
-              <p> Don't let technicalities stop your doctor dreams. Join our exclusive WhatsApp group for premium guidance!</p>
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">Connect with Us</div>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
-
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Join Group
+              </button>
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
-
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              Abhinav Career Scope — Perfect Career Guide
+            <div className="footer-brand">
+              🩺 <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
-
         </div>
       </div>
     </div>

@@ -1,161 +1,132 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function EngineeringPaidGroup() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "📅", title: "Important Dates", desc: "Timely alerts for registrations, deadlines and counseling windows." },
+  { icon: "🏫", title: "Admission Process Details", desc: "IIT, NIT, MHTCET, BITSAT & private university updates." },
+  { icon: "📢", title: "Official Notifications", desc: "Curated official updates from relevant websites." },
+  { icon: "❓", title: "Q&A Support", desc: "Clarifications on rules, eligibility and seat allotment." },
+  { icon: "📚", title: "Resources", desc: "Sample papers, cutoff lists and helpful links." },
+  { icon: "🤝", title: "Group Support", desc: "Peer and expert help inside a focused WhatsApp group." },
+];
 
+export default function EngineeringPaidGroup() {
+  const navigate = useNavigate();
   const phone1 = "+91 9922695424";
   const phone2 = "+91 8208030557";
+  const defaultPackageName = "Paid Group for Engineering Admission Update";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to join the ${defaultPackageName} paid group.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
           <img src="/Engg-WP-Flayer.jpeg" alt="Engineering Admission Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right">
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
 
-          {/* SCROLL */}
-          <div className="scroll-content">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Abhinav Career Scope — Paid WhatsApp Group for Parents</p>
 
-            <h1>Paid Group for Engineering Admission Update</h1>
-
-            <p>
-              This group is designed to help parents stay informed about the Engineering Admission process.
+            <p className="law-desc">
+              This group helps parents stay informed about the engineering admission process — from important dates and official notifications to rules, FAQs and focused Q&A support.
             </p>
 
-            {/* HIGHLIGHTS */}
-            <div className="inner-card">
-              <h3>📌 Key Highlights</h3>
+            <div className="sec-head">Key highlights</div>
 
-              <div className="list-cards">
-
-                <div className="list-card">
-                  <b>Important Dates & Deadlines</b>
-                  <p>Stay updated with all crucial admission timelines.</p>
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
                 </div>
+              ))}
+            </div>
 
-                <div className="list-card">
-                  <b>Admission Process Details</b>
-                  <p>IIT, NIT, MHTCET, BITSAT & Private Universities.</p>
-                </div>
+            <div className="sec-head">Group notes</div>
 
-                <div className="list-card">
-                  <b>Rules & Guidelines</b>
-                  <p>Understand admission rules clearly.</p>
-                </div>
+            <div className="benefit-grid">
+              <div className="b-card">
+                <span className="b-icon">💸</span>
+                <h4>Charges & Entry</h4>
+                <p>Group charges vary by process; free e-book on engineering cutoffs provided to members.</p>
+              </div>
 
-                <div className="list-card">
-                  <b>Official Notifications</b>
-                  <p>Updates directly from relevant websites.</p>
-                </div>
+              <div className="b-card">
+                <span className="b-icon">🔒</span>
+                <h4>One Parent Policy</h4>
+                <p>Only one parent number will be added per payment; send screenshot after payment for addition.</p>
+              </div>
 
-                <div className="list-card">
-                  <b>Q&A Support</b>
-                  <p>Get answers to common queries.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>FAQs Support</b>
-                  <p>Clear answers to frequently asked questions.</p>
-                </div>
-
+              <div className="b-card">
+                <span className="b-icon">⏱️</span>
+                <h4>Response Time</h4>
+                <p>Queries answered within 24 hours; no personal college/branch predictions inside the group.</p>
               </div>
             </div>
 
-            <p>
-              The group will remain active until the admission process concludes.
-            </p>
+            <div className="sec-head">Program duration</div>
+            <p className="law-desc">Group remains active until the engineering admission process concludes for the year.</p>
 
-            {/* NOTE */}
-            <div className="inner-card">
-              <h3>📌 Note</h3>
-
-              <div className="list-cards">
-
-                <div className="list-card">
-                  <b>End-to-End Admission Guidance</b>
-                  <p>
-                    JEE (Main & Advanced), JoSAA Counseling, MHTCET Process.
-                  </p>
-                </div>
-
-                <div className="list-card">
-                  <b>Charges</b>
-                  <p>Will vary based on the admission process.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>Free E-Book</b>
-                  <p>Engineering Cutoff E-Book available for parents.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>Other Services</b>
-                  <p>Additional services will be charged separately.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>One Parent Policy</b>
-                  <p>Only one parent number allowed per payment.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>No Personal Prediction</b>
-                  <p>
-                    College/branch prediction not provided in group.
-                  </p>
-                </div>
-
-                <div className="list-card">
-                  <b>FAQs Document</b>
-                  <p>Shared after registration for all queries.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>Response Time</b>
-                  <p>Queries answered within 24 hours.</p>
-                </div>
-
+            <div className="sec-head">Your mentor</div>
+            <div className="mentor-card">
+              <div className="mentor-avatar">RB</div>
+              <div className="mentor-info">
+                <h4>Reena Bhutada</h4>
+                <p>
+                  National Award-Winning Career Counselor with extensive experience guiding parents and students through engineering admissions.
+                </p>
+                <span className="award-pill">🏆 National Award Winner</span>
               </div>
             </div>
 
+            <div className="loc-row">📍 Pune, India</div>
           </div>
 
-          {/* FOOTER */}
-          <div className="fixed-bottom">
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
 
-            <div>
-              <h3>Contact Us</h3>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Join Paid Group
+              </button>
+
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              <b>🏦 Abhinav Career Scope, Pune</b>
+            <div className="footer-brand">
+              🔧 <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
 
         </div>

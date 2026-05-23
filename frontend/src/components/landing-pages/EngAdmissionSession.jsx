@@ -1,120 +1,135 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { WhatsAppOutlined, UserAddOutlined } from "@ant-design/icons";
 import "./landing.css";
 
-export default function EngAdmissionSession() {
-  const [copied, setCopied] = useState(false);
+const benefits = [
+  { icon: "📊", title: "Rank & Percentile Analysis", desc: "Clear interpretation of JEE/CET ranks and realistic college targets." },
+  { icon: "🏫", title: "College & Branch Options", desc: "Best-fit colleges and branch suggestions based on your rank." },
+  { icon: "🧭", title: "CAP / Counseling Strategy", desc: "Step-by-step guidance for CAP rounds and seat preference strategy." },
+  { icon: "📅", title: "Timely Updates", desc: "Notifications for important dates, cutoffs and counseling windows." },
+  { icon: "💬", title: "Doubt Clearing", desc: "Live Q&A on seat matrix, quotas and fee structures." },
+  { icon: "🤝", title: "Ongoing Support", desc: "Join the WhatsApp group for continuous help until admission." },
+];
 
+export default function EngAdmissionSession() {
+  const navigate = useNavigate();
   const phone1 = "+91 992 269 5424";
   const phone2 = "+91 820 803 0557";
+  const defaultPackageName = "Expert Engineering Online Session";
+  const [pageTitle, setPageTitle] = useState(defaultPackageName);
 
-  const copy = async (text) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      alert("failed");
-    }
+  const bookCounselling = () => {
+    setPageTitle(defaultPackageName);
+    const whatsappText = `Hello Abhinav Career Scope, I want to book the ${defaultPackageName}.`;
+    window.open(
+      `https://wa.me/91${phone1.replace(/\D/g, "")}?text=${encodeURIComponent(whatsappText)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="container">
+    <div className="law-page">
+      <div className="law-wrapper">
 
-      {/* LEFT */}
-      <div className="left">
-        <div className="flyer-card">
+        {/* LEFT: floating image card */}
+        <div className="law-image-card">
           <img src="/Engg-EndToEnd-Flayer.jpeg" alt="Engineering Session Flyer" />
         </div>
-      </div>
 
-      {/* RIGHT */}
-      <div className="right" style={{ padding: 26 }}>
-        <div className="card">
+        {/* RIGHT: content card */}
+        <div className="law-content-card">
 
-          {/* 🔽 SCROLLABLE CONTENT */}
-          <div className="scroll-content">
+          <div className="law-scroll">
+            <h1 className="law-title">{pageTitle}</h1>
+            <p className="law-tagline">Turn your JEE / CET rank into a clear admission roadmap.</p>
 
-            <h1>Expert Engineering Online Session</h1>
-
-            <p>
-              Confused about your JEE or CET results? 🧱 Turn your rank into a roadmap with our <b>Expert Engineering Online Session</b>!
+            <p className="law-desc">
+              Confused about your JEE or CET results? The engineering admission process involves percentiles,
+              cutoffs and branch preferences. At <strong>Abhinav Career Scope</strong> we simplify the process and
+              provide an actionable plan to help you secure the best possible college for your rank.
             </p>
 
-            <p>
-              The engineering admission process can be a complex puzzle of percentiles, cutoffs, and branch preferences. At <b>Abhinav Career Scope</b>, we simplify the process so you can secure the best possible college based on your performance. 🚀
-            </p>
+            <div className="sec-head">What to expect</div>
 
-            {/* INNER CARD */}
-            <div className="inner-card">
-              <h3>🔍 What to Expect in This Session:</h3>
-
-              <div className="list-cards">
-                <div className="list-card">
-                  <b>Percentile & Rank Discussion</b>
-                  <p>Understand where you stand in competition.</p>
+            <div className="benefit-grid">
+              {benefits.map((b) => (
+                <div className="b-card" key={b.title}>
+                  <span className="b-icon">{b.icon}</span>
+                  <h4>{b.title}</h4>
+                  <p>{b.desc}</p>
                 </div>
+              ))}
+            </div>
 
-                <div className="list-card">
-                  <b>College & Branch Options</b>
-                  <p>Find best colleges & streams for your rank.</p>
-                </div>
+            <div className="sec-head">Session highlights</div>
 
-                <div className="list-card">
-                  <b>Admission Process Q&A</b>
-                  <p>Clear doubts about CAP rounds & counseling.</p>
-                </div>
-
-                <div className="list-card">
-                  <b>Ongoing Support</b>
-                  <p>Join WhatsApp group for updates till admission.</p>
-                </div>
+            <div className="benefit-grid">
+              <div className="b-card">
+                <span className="b-icon">🔎</span>
+                <h4>Rank Interpretation</h4>
+                <p>Detailed analysis of your rank and realistic college targets.</p>
               </div>
-            </div><br></br>
 
-            <h3>🎓 Guided by Reena Bhutada</h3>
-            <p>
-              Learn from a seasoned expert in Maharashtra & national admission cycles.
-            </p>
+              <div className="b-card">
+                <span className="b-icon">🗂️</span>
+                <h4>Preference Strategy</h4>
+                <p>How to prioritize branches and colleges during counseling rounds.</p>
+              </div>
 
-            <h3>⚠️ Important Notes</h3>
-            <ul>
-              <li>Single session only — no follow-up calls.</li>
-              <li>Rank analysis must be done independently.</li>
-            </ul>
+              <div className="b-card">
+                <span className="b-icon">📌</span>
+                <h4>Action Plan</h4>
+                <p>Next steps, timelines and resources to improve admission chances.</p>
+              </div>
+            </div>
 
-            <h3>📞 Take Control of Your Future</h3>
-            <p>Slots fill fast. Book your consultation now!</p>
-<button
-              className="cta"
-              onClick={() =>
-                window.open(`https://wa.me/91${phone1.replace(/\D/g, "")}`)
-              }
-            >
-              💬 Consult Now
-            </button>
+            <div className="sec-head">Your mentor</div>
+
+            <div className="mentor-card">
+              <div className="mentor-avatar">RB</div>
+              <div className="mentor-info">
+                <h4>Reena Bhutada</h4>
+                <p>
+                  Seasoned counselor with deep experience in Maharashtra and national admission cycles,
+                  helping students convert ranks into the best possible outcomes.
+                </p>
+                <span className="award-pill">🏆 Experienced Counselor</span>
+              </div>
+            </div>
+
+            <div className="loc-row">
+              📍 Pune, India
+            </div>
           </div>
 
-          {/* 🔽 STICKY FOOTER */}
-          <div className="fixed-bottom">
+          {/* sticky contact footer */}
+          <div className="law-footer">
+            <div className="footer-label">WhatsApp / Call</div>
 
-            
-
-            <div>
-              <h3>Connect with Us</h3>
-              <p>Your career deserves expert guidance.</p>
+            <div className="contact-info">
+              <div>📞 {phone1} | {phone2}</div>
             </div>
 
-            <div className="phones">
-              <button onClick={() => copy(phone1)}>📞 {phone1}</button>
-              <button onClick={() => copy(phone2)}>📞 {phone2}</button>
+            <div className="btn-row">
+              <button className="book-btn" onClick={bookCounselling}>
+                <WhatsAppOutlined className="btn-icon" />
+                Book Counselling
+              </button>
+
+              <button
+                className="register-btn"
+                onClick={() => navigate("/register")}
+              >
+                <UserAddOutlined className="btn-icon" />
+                Create Student Account
+              </button>
             </div>
 
-            {copied && <div className="copied">Copied!</div>}
-
-            <div className="footer">
-              Abhinav Career Scope — Perfect Career Guide
+            <div className="footer-brand">
+              🔧 <strong>Abhinav Career Scope</strong> — Perfect Career Guide
             </div>
-
           </div>
 
         </div>
