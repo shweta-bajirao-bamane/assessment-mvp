@@ -327,7 +327,7 @@ const AdminLogin = () => {
                       color: "#1677ff",
                       fontWeight: "500",
                     }}
-                    onClick={() => navigate("/welcome")}
+                    onClick={() => navigate("/welcome", { state: { openVideo: true } })}
                   >
                     Click here
                   </Text>

@@ -268,6 +268,9 @@ const Program = () => {
     ? "Your Selected Counselling Program"
     : "Choose Your Career Path";
 
+  const eleventhAdmissionWhatsappLink = "https://chat.whatsapp.com/HwiCs0qVJBe91abE42SpDz";
+  const isEleventhAdmissionProgram = selectedProgram === "11th Admission";
+
   // Show free user message if applicable
   if (isFreeUser) {
     return (
@@ -502,6 +505,15 @@ const Program = () => {
                               type="primary"
                               block
                               onClick={() => {
+                                if (isEleventhAdmissionProgram) {
+                                  window.open(
+                                    eleventhAdmissionWhatsappLink,
+                                    "_blank",
+                                    "noopener,noreferrer"
+                                  );
+                                  return;
+                                }
+
                                 navigate("/student/payment-page", {
                                   state: {
                                     packageId: pkg.id,
@@ -514,8 +526,7 @@ const Program = () => {
                                 });
                               }}
                             >
-                              {/* Select Service */}
-                              Register Now
+                              {isEleventhAdmissionProgram ? "Join Now" : "Register Now"}
                             </Button>
                           </div>
                         </Card>
