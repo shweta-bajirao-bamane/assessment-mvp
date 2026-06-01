@@ -75,10 +75,15 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
     (p) => p.id === liveValues?.package
   );
 
+  const selectedProgram = programs.find(
+    (p) => p.id === liveValues?.program
+  );
+
   const totalPackageAmount = selectedPackage
     ? Number(selectedPackage.price)
     : 0;
 
+  const isEngineeringProgram = selectedProgram?.name === "Engineering";
   const isConvert = mode === "convert";
 
   /* ================= FETCH PROGRAMS ================= */
@@ -188,6 +193,15 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
       form.setFieldsValue({ transaction_id: undefined });
     }
   }, [paymentMethod, form]);
+
+  useEffect(() => {
+    if (isConvert && isEngineeringProgram) {
+      form.setFieldsValue({
+        payment_type: "online",
+        method: "upi",
+      });
+    }
+  }, [isConvert, isEngineeringProgram, form]);
 
   /* ================= RESET WHEN ADD MODE ================= */
   useEffect(() => {
@@ -499,7 +513,7 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
                         name="amount"
                         label="Fees Paid"
                         placeholder="Enter amount"
-                        dependencies={["package"]}
+                        dependencies={["package", "program"]}
                         rules={[
                           { required: true, message: "Please enter the amount paid" },
                           {
@@ -516,6 +530,15 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
 
                               if (numericValue < 0) {
                                 return Promise.reject("Amount cannot be negative");
+                              }
+
+                              if (isEngineeringProgram) {
+                                if (numericValue !== totalPackageAmount) {
+                                  return Promise.reject(
+                                    `For Engineering program, Fees Paid must be exactly ₹${totalPackageAmount}`
+                                  );
+                                }
+                                return Promise.resolve();
                               }
 
                               if (numericValue !== 0 && numericValue % 100 !== 0) {
@@ -536,8 +559,8 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
                         ]}
                       >
                         <Input
-                          type="number"
-                          min={0}
+                          inputMode="numeric"
+                          placeholder="Enter amount"
                         />
                       </Form.Item>
                     </Col>
@@ -552,7 +575,9 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
                           >
                             <Select placeholder="Select payment type">
                               <Option value="online">Online</Option>
-                              <Option value="offline">Offline</Option>
+                              {!isEngineeringProgram && (
+                                <Option value="offline">Offline</Option>
+                              )}
                             </Select>
                           </Form.Item>
                         </Col>
@@ -565,10 +590,8 @@ const AddEnquiryModal = ({ open, onCancel, mode, enquiryData }) => {
                             rules={[{ required: true }]}
                           >
                             <Select disabled={!paymentType}>
-                              {paymentType === "online" && (
-                                <Option value="upi">UPI</Option>
-                              )}
-                              {paymentType === "offline" && (
+                              <Option value="upi">UPI</Option>
+                              {!isEngineeringProgram && paymentType === "offline" && (
                                 <Option value="cash">Cash</Option>
                               )}
                             </Select>

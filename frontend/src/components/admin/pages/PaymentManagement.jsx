@@ -15,7 +15,8 @@ import {
   DatePicker,
   Tabs,
   Modal,
-  message
+  message,
+  Tooltip
 } from "antd";
 import {
   EyeOutlined,
@@ -70,6 +71,8 @@ const PaymentManagement = () => {
     (state) => state.packages
   );
 
+  const role = localStorage.getItem("adminRole");
+
   useEffect(() => {
     dispatch(fetchPaymentStats());
     dispatch(fetchPayments());
@@ -104,39 +107,81 @@ const PaymentManagement = () => {
     setSelectedPayment(record);
     setIsModalOpen(true);
   };
+
   const statsCards = [
-    {
-      title: "Expected Revenue",
-      amount: stats?.total_expected_collection?.expected_amount ?? 0,
-      users: stats?.total_expected_collection?.total_users ?? 0,
-      icon: <DollarCircleOutlined style={{ fontSize: 28, color: "#722ed1" }} />,
-    },
-    {
-      title: "Total Collected",
-      amount: stats?.total_collected ?? 0,
-      users:
-        (stats?.partial_paid?.total_users ?? 0) +
-        (stats?.fully_paid?.total_users ?? 0),
-      icon: <DollarCircleOutlined style={{ fontSize: 28, color: "#52c41a" }} />,
-    },
-    {
-      title: "Partial Payments",
-      amount: stats?.partial_paid?.total_amount ?? 0,
-      users: stats?.partial_paid?.total_users ?? 0,
-      icon: <PayCircleOutlined style={{ fontSize: 28, color: "#faad14" }} />,
-    },
-    {
-      title: "Fully Paid",
-      amount: stats?.fully_paid?.total_amount ?? 0,
-      users: stats?.fully_paid?.total_users ?? 0,
-      icon: <CheckCircleOutlined style={{ fontSize: 28, color: "#13c2c2" }} />,
-    },
-    {
-      title: "Pending Verification",
-      amount: stats?.verification_pending?.total_amount ?? 0,
-      users: stats?.verification_pending?.total_users ?? 0,
-      icon: <FileTextOutlined style={{ fontSize: 28, color: "#fa541c" }} />,
-    },
+    ...((role === "superadmin")
+      ? [
+        {
+          title: "Expected Revenue",
+          amount: stats?.total_expected_collection?.expected_amount ?? 0,
+          users: stats?.total_expected_collection?.total_users ?? 0,
+          icon: <DollarCircleOutlined style={{ fontSize: 28, color: "#722ed1" }} />,
+        },
+        {
+          title: "Total Collected",
+          amount: stats?.total_collected ?? 0,
+          users:
+            (stats?.partial_paid?.total_users ?? 0) +
+            (stats?.fully_paid?.total_users ?? 0),
+          icon: <DollarCircleOutlined style={{ fontSize: 28, color: "#52c41a" }} />,
+        },
+
+
+        {
+          title: "Partial Payments",
+          amount: stats?.partial_paid?.total_amount ?? 0,
+          users: stats?.partial_paid?.total_users ?? 0,
+          icon: <PayCircleOutlined style={{ fontSize: 28, color: "#faad14" }} />,
+        },
+        {
+          title: "Fully Paid",
+          amount: stats?.fully_paid?.total_amount ?? 0,
+          users: stats?.fully_paid?.total_users ?? 0,
+          icon: <CheckCircleOutlined style={{ fontSize: 28, color: "#13c2c2" }} />,
+        },
+        {
+          title: "Pending Verification",
+          amount: stats?.verification_pending?.total_amount ?? 0,
+          users: stats?.verification_pending?.total_users ?? 0,
+          icon: <FileTextOutlined style={{ fontSize: 28, color: "#fa541c" }} />,
+        },
+      ]
+      : []),
+
+    ...((role === "admin")
+      ? [
+        {
+          title: "Partial Payments",
+          amount: null,
+          users: stats?.partial_paid?.total_users ?? 0,
+          icon: (
+            <PayCircleOutlined
+              style={{ fontSize: 28, color: "#faad14" }}
+            />
+          ),
+        },
+        {
+          title: "Fully Paid",
+          amount: null,
+          users: stats?.fully_paid?.total_users ?? 0,
+          icon: (
+            <CheckCircleOutlined
+              style={{ fontSize: 28, color: "#13c2c2" }}
+            />
+          ),
+        },
+        {
+          title: "Pending Verification",
+          amount: null,
+          users: stats?.verification_pending?.total_users ?? 0,
+          icon: (
+            <FileTextOutlined
+              style={{ fontSize: 28, color: "#fa541c" }}
+            />
+          ),
+        },
+      ]
+      : []),
   ];
 
 
@@ -528,25 +573,29 @@ const PaymentManagement = () => {
         if (record.status === "Not Paid") {
           return (
             <Space>
-              <Button
-                size="large"
-                type="primary"
-                icon={<UploadOutlined />}
-                onClick={() => {
-                  setSelectedPayment({ ...record, type: activeTab });
-                  setIsUploadModalOpen(true);
-                }}
-              >
-                {/* Upload Payment */}
-              </Button>
+              <Tooltip title="Upload">
+                <Button
+                  size="large"
+                  type="primary"
+                  icon={<UploadOutlined />}
+                  onClick={() => {
+                    setSelectedPayment({ ...record, type: activeTab });
+                    setIsUploadModalOpen(true);
+                  }}
+                >
+                  {/* Upload Payment */}
+                </Button>
+              </Tooltip>
 
-              <Button
-                size="large"
-                icon={<BellOutlined />}
-                disabled={!id}
-                loading={reminderLoadingId === id}
-                onClick={() => handleSendReminder(record)}
-              />
+              <Tooltip title="Send Reminder">
+                <Button
+                  size="large"
+                  icon={<BellOutlined />}
+                  disabled={!id}
+                  loading={reminderLoadingId === id}
+                  onClick={() => handleSendReminder(record)}
+                />
+              </Tooltip>
             </Space>
           );
         }
@@ -555,26 +604,90 @@ const PaymentManagement = () => {
         if (record.status === "Partial Paid") {
           return (
             <Space>
+              <Tooltip title="Upload">
+                <Button
+                  size="large"
+                  type="primary"
+                  icon={<UploadOutlined />}
+                  onClick={() => {
+                    setSelectedPayment({ ...record, type: activeTab });
+                    setIsUploadModalOpen(true);
+                  }}
+                >
+                  {/* Upload Payment */}
+                </Button>
+              </Tooltip>
+
+              <Tooltip title="Send Reminder">
+                <Button
+                  size="large"
+                  icon={<BellOutlined />}
+                  onClick={() => handleSendReminder(record)}
+                >
+                  {/* Send Reminder */}
+                </Button>
+              </Tooltip>
+
+              <Tooltip title="View">
+                <Button
+                  size="large"
+                  icon={<EyeOutlined />}
+                  onClick={() => {
+                    setSelectedPayment({
+                      ...record,
+                      mode: "view",
+                      type: activeTab, // ✅ ADD THIS
+                    });
+                    setIsModalOpen(true);
+                  }}
+                >
+                  {/* View */}
+                </Button>
+              </Tooltip>
+
+              <Tooltip title="Edit">
+                <Button
+                  size="large"
+                  icon={<EditOutlined />}
+                  onClick={() => {
+                    setSelectedPayment({ ...record, mode: "edit" });
+                    setIsModalOpen(true);
+                  }}
+                >
+                  {/* Edit */}
+                </Button>
+              </Tooltip>
+            </Space>
+          );
+        }
+
+        // ✅ Verification Pending → Verify
+        if (record.status === "Verification Pending") {
+          return (
+            <Tooltip title="Verify Payment">
               <Button
                 size="large"
                 type="primary"
-                icon={<UploadOutlined />}
+                icon={<CheckCircleOutlined />}
                 onClick={() => {
-                  setSelectedPayment({ ...record, type: activeTab });
-                  setIsUploadModalOpen(true);
+                  setSelectedPayment({
+                    ...record,
+                    mode: "verify",
+                    paymentDate: record.date !== "-" ? record.date : null,
+                  });
+                  setIsModalOpen(true);
                 }}
               >
-                {/* Upload Payment */}
+                Verify
               </Button>
+            </Tooltip>
+          );
+        }
 
-              <Button
-                size="large"
-                icon={<BellOutlined />}
-                onClick={() => handleSendReminder(record)}
-              >
-                {/* Send Reminder */}
-              </Button>
-
+        // ✅ Other statuses → View + Edit
+        return (
+          <Space>
+            <Tooltip title="View">
               <Button
                 size="large"
                 icon={<EyeOutlined />}
@@ -589,7 +702,9 @@ const PaymentManagement = () => {
               >
                 {/* View */}
               </Button>
+            </Tooltip>
 
+            <Tooltip title="Edit">
               <Button
                 size="large"
                 icon={<EditOutlined />}
@@ -600,59 +715,7 @@ const PaymentManagement = () => {
               >
                 {/* Edit */}
               </Button>
-            </Space>
-          );
-        }
-
-        // ✅ Verification Pending → Verify
-        if (record.status === "Verification Pending") {
-          return (
-            <Button
-              size="large"
-              type="primary"
-              icon={<CheckCircleOutlined />}
-              onClick={() => {
-                setSelectedPayment({
-                  ...record,
-                  mode: "verify",
-                  paymentDate: record.date !== "-" ? record.date : null,
-                });
-                setIsModalOpen(true);
-              }}
-            >
-              Verify
-            </Button>
-          );
-        }
-
-        // ✅ Other statuses → View + Edit
-        return (
-          <Space>
-            <Button
-              size="large"
-              icon={<EyeOutlined />}
-              onClick={() => {
-                setSelectedPayment({
-                  ...record,
-                  mode: "view",
-                  type: activeTab, // ✅ ADD THIS
-                });
-                setIsModalOpen(true);
-              }}
-            >
-              {/* View */}
-            </Button>
-
-            <Button
-              size="large"
-              icon={<EditOutlined />}
-              onClick={() => {
-                setSelectedPayment({ ...record, mode: "edit" });
-                setIsModalOpen(true);
-              }}
-            >
-              {/* Edit */}
-            </Button>
+            </Tooltip>
           </Space>
         );
       },
@@ -840,13 +903,28 @@ const PaymentManagement = () => {
                   {stat.title}
                 </Text>
 
-                <Title level={3} style={{ margin: "6px 0" }}>
+                {/* <Title level={3} style={{ margin: "6px 0" }}>
                   ₹ {stat.amount.toLocaleString()}
-                </Title>
+                </Title> */}
 
-                <Text type="colorTextSecondary" style={{ fontSize: 12 }}>
-                  {stat.users} Users
-                </Text>
+                {stat.amount !== null && stat.amount !== undefined ? (
+                  // SUPERADMIN VIEW → SHOW AMOUNT BIG
+                  <Title level={3} style={{ margin: "6px 0" }}>
+                    ₹ {Number(stat.amount).toLocaleString("en-IN")}
+                  </Title>
+                ) : (
+                  // ADMIN VIEW → SHOW USERS BIG
+                  <Title level={3} style={{ margin: "6px 0" }}>
+                    {stat.users} Users
+                  </Title>
+                )}
+
+
+                {stat.amount !== null && stat.amount !== undefined && (
+                  <Text type="colorTextSecondary" style={{ fontSize: 12 }}>
+                    {stat.users} Users
+                  </Text>
+                )}
               </Card>
             </Col>
           ))}

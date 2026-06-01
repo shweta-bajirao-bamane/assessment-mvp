@@ -61,6 +61,7 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
 
   const liveValues = Form.useWatch([], form);
   const selectedPaymentType = Form.useWatch("payment_type", form);
+  const selectedProgramId = Form.useWatch("program", form);
   const amount = Form.useWatch("amount", form);
 
   const [fileList, setFileList] = useState([]);
@@ -100,6 +101,8 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
   ]);
 
   const selectedPackage = packages.find((p) => p.id === liveValues?.package);
+  const selectedProgram = programs.find((p) => p.id === selectedProgramId);
+  const isEngineeringProgram = selectedProgram?.name === "Engineering";
   const totalPackageAmount = selectedPackage?.amount || selectedPackage?.price || selectedPackage?.total_amount || "";
 
   useEffect(() => {
@@ -116,6 +119,16 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
       });
     }
   }, [selectedPaymentType, form]);
+
+  // Auto-set payment type to online for Engineering program
+  useEffect(() => {
+    if (isEngineeringProgram) {
+      form.setFieldsValue({
+        payment_type: "online",
+        method: "upi",
+      });
+    }
+  }, [isEngineeringProgram, form]);
 
   /* ================= UTILITY FUNCTIONS ================= */
 
@@ -530,6 +543,16 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
                             return Promise.reject("Amount cannot be negative");
                           }
 
+                          // For Engineering program, amount must equal package price exactly
+                          if (isEngineeringProgram) {
+                            if (numericValue !== totalPackageAmount) {
+                              return Promise.reject(
+                                `For Engineering program, Fees Paid must be exactly ₹${totalPackageAmount}(service price)`
+                              );
+                            }
+                            return Promise.resolve();
+                          }
+
                           if (numericValue !== 0 && numericValue % 100 !== 0) {
                             return Promise.reject(
                               "Amount must be ₹0 or in multiples of ₹100"
@@ -548,9 +571,9 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
                     ]}
                   >
                     <Input
-                      type="number"
-                      min={0}
+                      inputMode="numeric"
                       disabled={isEdit}
+                      placeholder="Enter amount"
                     />
                   </Form.Item>
                 </Col>
@@ -563,8 +586,8 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
                     <Col xs={24} md={12}>
                       <Form.Item name="payment_type" label="Payment Type" rules={isView ? [] : [{ required: true }]}>
                         <Select disabled={isView} placeholder="Select payment type">
+                          {!isEngineeringProgram && <Option value="offline">Offline</Option>}
                           <Option value="online">Online</Option>
-                          <Option value="offline">Offline</Option>
                         </Select>
                       </Form.Item>
                     </Col>
@@ -573,7 +596,7 @@ const AddUserModal = ({ open, onClose, user, mode }) => {
                       <Form.Item name="method" label="Payment Method" rules={isView ? [] : [{ required: true }]}>
                         <Select disabled={isView} placeholder="Select payment method">
                           <Option value="upi">UPI</Option>
-                          <Option value="cash">Cash</Option>
+                          {!isEngineeringProgram && <Option value="cash">Cash</Option>}
                         </Select>
                       </Form.Item>
                     </Col>
