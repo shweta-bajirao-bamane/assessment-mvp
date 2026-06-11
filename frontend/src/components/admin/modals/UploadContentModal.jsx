@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import {
   Modal,
@@ -25,6 +26,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import adminTheme from "../../../theme/adminTheme";
 import { fetchActivePrograms } from "../../../adminSlices/programSlice";
+import { fetchStreams } from "../../../adminSlices/streamSlice";
 import {
   fetchPackagesByProgram,
   clearPackages,
@@ -78,6 +80,10 @@ const UploadContentModal = ({
     (state) => state.packages
   );
 
+  const { streamList, loading: streamsLoading } = useSelector(
+    (state) => state.streams
+  );
+
   const { loading } = useSelector((state) => state.content);
 
   const [fileType, setFileType] = useState(null);
@@ -94,6 +100,8 @@ const UploadContentModal = ({
 
   const isEditMode = !!initialValues;
   const isFree = Form.useWatch("is_free", form);
+  // const showAccessControls = Form.useWatch("show_access_controls", form);
+  // const shouldShowAccessControls = showAccessControls !== undefined ? showAccessControls : true;
 
   /* ---------------- LOG MODE WHEN MODAL OPENS ---------------- */
   // useEffect(() => {
@@ -108,6 +116,7 @@ const UploadContentModal = ({
   useEffect(() => {
     if (open) {
       dispatch(fetchActivePrograms());
+      dispatch(fetchStreams());
     }
   }, [open, dispatch]);
 
@@ -156,6 +165,15 @@ const UploadContentModal = ({
         description: initialValues.description,
         program: programValues,
         package: packageValue, // Use the package ID
+        stream:
+          initialValues.stream?.stream_name ||
+          initialValues.stream ||
+          initialValues.stream_name ||
+          null,
+        show_access_controls:
+          initialValues.show_access_controls !== undefined
+            ? initialValues.show_access_controls
+            : true,
         video_link: initialValues.video_link,
         full_payment: initialValues.payment_required,
         is_free: initialValues.free_content,
@@ -221,6 +239,7 @@ const UploadContentModal = ({
 
     if (open && !initialValues) {
       form.resetFields();
+      form.setFieldsValue({ show_access_controls: true });
       setFileType(null);
       setPreviewUrl(null);
       setIsPdfFile(false);
@@ -475,6 +494,11 @@ const UploadContentModal = ({
       // ---------------- PACKAGE ----------------
       if (values.package) {
         formData.append("package", values.package);
+      }
+
+      // ---------------- STREAM ----------------
+      if (values.stream) {
+        formData.append("stream", values.stream);
       }
 
       // ---------------- PAYMENT FLAGS ----------------
@@ -831,7 +855,11 @@ const UploadContentModal = ({
 
           <Row gutter={16}>
             {/* Program Field */}
-            <Col xs={24} sm={24} md={selectedPrograms.length === 1 && !selectedPrograms.includes(ALL_PROGRAM_VALUE) ? 12 : 24}>
+            <Col
+              xs={24}
+              sm={24}
+              md={selectedPrograms.length === 1 && !selectedPrograms.includes(ALL_PROGRAM_VALUE) ? 12 : 24}
+            >
               <Form.Item
                 label="Assign to Program"
                 name="program"
@@ -849,20 +877,18 @@ const UploadContentModal = ({
 
                     if (values.includes(ALL_PROGRAM_VALUE)) {
                       const allProgramIds = programs.map((p) => p.id);
-                      form.setFieldsValue({ program: allProgramIds });
+                      form.setFieldsValue({ program: allProgramIds, package: null, stream: null });
                       setSelectedPrograms(allProgramIds);
                       dispatch(clearPackages());
-                      form.setFieldsValue({ package: null });
                     } else {
                       const hadAllPrograms = selectedPrograms.includes(ALL_PROGRAM_VALUE);
                       if (hadAllPrograms) {
-                        form.setFieldsValue({ program: [] });
+                        form.setFieldsValue({ program: [], package: null, stream: null });
                         setSelectedPrograms([]);
                         dispatch(clearPackages());
-                        form.setFieldsValue({ package: null });
                       } else {
                         setSelectedPrograms(values);
-                        form.setFieldsValue({ package: null });
+                        form.setFieldsValue({ package: null, stream: null });
                         if (values.length === 1) {
                           dispatch(fetchPackagesByProgram(values[0]));
                         } else {
@@ -887,37 +913,66 @@ const UploadContentModal = ({
 
             {/* Package Field */}
             {selectedPrograms.length === 1 && !selectedPrograms.includes(ALL_PROGRAM_VALUE) && (
-              <Col xs={24} sm={24} md={12}>
-                <Form.Item
-                  label="Counselling Service"
-                  name="package"
-                  rules={[
-                    {
-                      required: true,
-                      message: "Please select a counselling service when a single program is selected",
-                    },
-                  ]}
-                >
-                  <Select
-                    placeholder="Select counselling service"
-                    loading={packageLoading}
-                    disabled={viewMode}
-                    allowClear={false}
+              <>
+                <Col xs={24} sm={24} md={12}>
+                  <Form.Item
+                    label="Counselling Service"
+                    name="package"
+                    // rules={[
+                    //   {
+                    //     required: true,
+                    //     message: "Please select a counselling service when a single program is selected",
+                    //   },
+                    // ]}
                   >
-                    {packages.length > 0 ? (
-                      packages.map((pkg) => (
-                        <Option key={pkg.id} value={pkg.id}>
-                          {pkg.name}
+                    <Select
+                      placeholder="Select counselling service"
+                      loading={packageLoading}
+                      disabled={viewMode}
+                      allowClear={false}
+                    >
+                      {packages.length > 0 ? (
+                        packages.map((pkg) => (
+                          <Option key={pkg.id} value={pkg.id}>
+                            {pkg.name}
+                          </Option>
+                        ))
+                      ) : (
+                        <Option value="" disabled>
+                          No counselling services available for this program
                         </Option>
-                      ))
-                    ) : (
-                      <Option value="" disabled>
-                        No counselling services available for this program
-                      </Option>
-                    )}
-                  </Select>
-                </Form.Item>
-              </Col>
+                      )}
+                    </Select>
+                  </Form.Item>
+                </Col>
+
+                {/* <Col xs={24} sm={24} md={8}>
+                  <Form.Item
+                    label="Stream"
+                    name="stream"
+                    
+                  >
+                    <Select
+                      placeholder={streamsLoading ? "Loading streams..." : "Select Stream"}
+                      loading={streamsLoading}
+                      disabled={viewMode}
+                      allowClear
+                    >
+                      {streamList.length > 0 ? (
+                        streamList.map((stream) => (
+                          <Option key={stream.id} value={stream.name}>
+                            {stream.name}
+                          </Option>
+                        ))
+                      ) : (
+                        <Option value="" disabled>
+                          No streams available
+                        </Option>
+                      )}
+                    </Select>
+                  </Form.Item>
+                </Col> */}
+              </>
             )}
           </Row>
 
@@ -985,34 +1040,46 @@ const UploadContentModal = ({
             </Row>
           </div>
 
-          {/* Toggles */}
-          <div style={{ display: "flex", gap: 40 }}>
-            <Form.Item
-              label="Full Payment Required"
-              name="full_payment"
-              valuePropName="checked"
-              extra={<span style={{ color: 'red' }}>Only unlocked after payment</span>}
-            >
-              <Switch
-                checkedChildren="On"
-                unCheckedChildren="Off"
-                disabled={viewMode || isFree}
-              />
-            </Form.Item>
+          {/* <Form.Item
+            label="Make accessible to all users?"
+            name="show_access_controls"
+            valuePropName="checked"
+          >
+            <Switch
+              checkedChildren="Yes"
+              unCheckedChildren="No"
+              disabled={viewMode}
+            />
+          </Form.Item> */}
 
-            <Form.Item
-              label="Free Content"
-              name="is_free"
-              valuePropName="checked"
-              extra={<span style={{ color: 'green' }}>Make accessible to all users</span>}
-            >
-              <Switch
-                checkedChildren="On"
-                unCheckedChildren="Off"
-                disabled={viewMode}
-              />
-            </Form.Item>
-          </div>
+                <div style={{ display: "flex", gap: 40 }}>
+                  
+              <Form.Item
+                label="Full Payment Required"
+                name="full_payment"
+                valuePropName="checked"
+                extra={<span style={{ color: 'red' }}>Only unlocked after payment</span>}
+              >
+                <Switch
+                  checkedChildren="On"
+                  unCheckedChildren="Off"
+                  disabled={viewMode || isFree}
+                />
+              </Form.Item>
+
+              <Form.Item
+                label="Free Content"
+                name="is_free"
+                valuePropName="checked"
+              >
+                <Switch
+                  checkedChildren="On"
+                  unCheckedChildren="Off"
+                  disabled={viewMode}
+                />
+              </Form.Item>
+            </div>
+        
         </Form>
       </div>
     </Modal>

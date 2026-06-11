@@ -375,7 +375,7 @@ const counsellorSlice = createSlice({
             notes: notes || "",
             file_urls, // array of {url,key}
           };
-          console.log("Stored note with files:", state.notes[bookingId]);
+          // console.log("Stored note with files:", state.notes[bookingId]);
         }
       })
       .addCase(fetchCounsellingNote.rejected, (state, action) => {

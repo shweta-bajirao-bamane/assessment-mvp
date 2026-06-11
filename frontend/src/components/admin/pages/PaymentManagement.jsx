@@ -240,9 +240,23 @@ const PaymentManagement = () => {
       // console.log(`📋 Processing payment ${idx} for table:`, p);
 
       // const cleanName = extractName(p.user_name);
-      const packageName = p.package_name || p.package || "N/A";
-      const programName = p.program_name || p.program || "N/A";
+      const packageName = Array.isArray(p.packages)
+        ? p.packages.join(", ")
+        : p.package_name || p.package || "N/A";
+      const programName = Array.isArray(p.programs)
+        ? p.programs.join(", ")
+        : p.program_name || p.program || "N/A";
 
+      const programIds = Array.isArray(p.program_ids)
+        ? p.program_ids
+        : p.program_id
+        ? [p.program_id]
+        : [];
+      const packageIds = Array.isArray(p.package_ids)
+        ? p.package_ids
+        : p.package_id
+        ? [p.package_id]
+        : [];
 
       // ✅ Paid + Total
       const paidAmount = Number(p.total_paid || 0);
@@ -253,15 +267,39 @@ const PaymentManagement = () => {
       const date = p.date || p.payment_date || "-";
       const txn = p.transaction_id || p.txn || "-";
 
+      // Prefer arrays from the formatted item, otherwise fall back to the raw API payload
+      const programsArr = Array.isArray(p.programs)
+        ? p.programs
+        : Array.isArray(p.originalData?.programs)
+        ? p.originalData.programs
+        : p.program_name
+        ? [p.program_name]
+        : [];
+
+      const packagesArr = Array.isArray(p.packages)
+        ? p.packages
+        : Array.isArray(p.originalData?.packages)
+        ? p.originalData.packages
+        : p.package_name
+        ? [p.package_name]
+        : [];
+
+      // debug first few rows to help trace missing backend fields
+      if (idx < 3) {
+        // eslint-disable-next-line no-console
+        // console.debug("payment-row-debug", { idx, programsArr, packagesArr, raw: p });
+      }
+
       return {
         key: p.payment_id || p.id || `payment-${idx}`,
         id: p.payment_id || p.id,
         name: p.user_name || "N/A",   // ✅ Keep full name with PE26
         email: p.email || "-",
-        programId: p.program_id || null,
-        program: programName,
-        packageId: p.package_id || null,
-        package: packageName,
+        programIds,
+        packageIds,
+        package_id: packageIds[0] || p.package_id,  // ✅ Add singular package_id for modal
+        programs: programsArr,
+        packages: packagesArr,
 
         // ✅ Store both separately (better than merging string)
         paidAmount,
@@ -290,9 +328,17 @@ const PaymentManagement = () => {
 
     const matchesStatus = statusFilter ? item.status === statusFilter : true;
 
-    const matchesProgram = programFilter ? item.programId === programFilter : true;
+    const matchesProgram = programFilter
+      ? Array.isArray(item.programIds)
+        ? item.programIds.includes(programFilter)
+        : item.programId === programFilter
+      : true;
 
-    const matchesService = serviceFilter ? item.packageId === serviceFilter : true;
+    const matchesService = serviceFilter
+      ? Array.isArray(item.packageIds)
+        ? item.packageIds.includes(serviceFilter)
+        : item.packageId === serviceFilter
+      : true;
 
     const matchesPaymentMethod = paymentMethodFilter
       ? item.paymentMethod === paymentMethodFilter
@@ -474,21 +520,46 @@ const PaymentManagement = () => {
       width: 140,
     },
 
-    {
-      title: "Program / Counselling Service",
-      width: 200,
-      render: (_, record) => (
-        <div>
-          <Text strong>{record.program || "N/A"}</Text>
-          <br />
-          <Text
-            type="colortextSecondary"
+   {
+  title: "Program / Counselling Service",
+  width: 300,
+  render: (_, record) => {
+    const programs = record.programs || [];
+    const packages = record.packages || [];
+
+    if (!programs.length) {
+      return <Text type="colorTextSecondary">N/A</Text>;
+    }
+
+    return (
+      <div>
+        {programs.map((program, index) => (
+          <div
+            key={index}
+            style={{
+              marginBottom: 10,
+              borderBottom:
+                index !== programs.length - 1
+                  ? "1px solid #f0f0f0"
+                  : "none",
+              paddingBottom: 6,
+            }}
           >
-            {record.package || "-"}
-          </Text>
-        </div>
-      ),
-    },
+            <Text strong>
+              {index + 1}. {program}
+            </Text>
+
+            <br />
+
+            <Text type="colorTextSecondary">
+              {packages[index] || "-"}
+            </Text>
+          </div>
+        ))}
+      </div>
+    );
+  },
+},
 
     {
       title: "Fees Paid",
@@ -549,7 +620,7 @@ const PaymentManagement = () => {
             displayDate = new Date(date).toISOString().split('T')[0];
           }
         } catch (e) {
-          console.error("❌ Error formatting display date:", date, e);
+          // console.error("❌ Error formatting display date:", date, e);
         }
 
         return (

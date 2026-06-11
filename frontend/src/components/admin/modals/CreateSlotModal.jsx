@@ -195,8 +195,8 @@ const handleDeleteSlot = (slotId, index) => {
       date: date,
       slots: formattedSlots,
     };
-    console.log("Sending slots:", formattedSlots);
-    console.log("Payload:", payload);
+    // console.log("Sending slots:", formattedSlots);
+    // console.log("Payload:", payload);
     dispatch(createSlots({ date, counsellorId, payload })).then((res) => {
       if (!res.error) {
         form.resetFields();
