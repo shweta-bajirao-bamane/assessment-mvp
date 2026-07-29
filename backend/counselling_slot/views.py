@@ -51,27 +51,27 @@ from counselling_slot.serializers import AddCounsellorSerializer, BookingCreateS
     # ("04:00 PM", "06:00 PM"),
 
 FIXED_SLOTS = [   
-    "08:00 AM",
-    "08:30 AM",
-    "09:00 AM",
-    "09:30 AM",
-    "10:00 AM",
-    "10:30 AM",
-    "11:00 AM",
-    "11:30 AM",
-    "12:00 PM",
-    "12:30 PM",
-    "01:00 PM",
-    "01:30 PM",
-    "02:00 PM",
-    "02:30 PM",
-    "03:00 PM",
-    "03:30 PM",
-    "04:00 PM",
-    "04:30 PM",
-    "05:00 PM",
-    "05:30 PM",
-    "06:00 PM",
+    # "08:00 AM",
+    # "08:30 AM",
+    # "09:00 AM",
+    # "09:30 AM",
+    # "10:00 AM",
+    # "10:30 AM",
+    # "11:00 AM",
+    # "11:30 AM",
+    # "12:00 PM",
+    # "12:30 PM",
+    # "01:00 PM",
+    # "01:30 PM",
+    # "02:00 PM",
+    # "02:30 PM",
+    # "03:00 PM",
+    # "03:30 PM",
+    # "04:00 PM",
+    # "04:30 PM",
+    # "05:00 PM",
+    # "05:30 PM",
+    # "06:00 PM",
 ]
 
 
@@ -854,13 +854,19 @@ class SlotCreateAPIView(APIView):
                     counsellor_id=counsellor_user_id,
                     date=date,
                     start_time=start_time,
-                    # end_time=end_time,
                     defaults={
-                        "is_available": True
+                        "is_available": True,
+                        "is_deleted": False
                     }
                 )
 
-                if created:
+                # ✅ If slot already exists but is deleted, restore it
+                if not created and obj.is_deleted:
+                    obj.is_deleted = False
+                    obj.is_available = True
+                    obj.save(update_fields=["is_deleted", "is_available"])
+
+                if created or not obj.is_deleted:
                     created_manual_slots.append(obj)
 
         # =========================
@@ -880,16 +886,22 @@ class SlotCreateAPIView(APIView):
                 continue
 
             obj, created = Slot.objects.get_or_create(
-                counsellor_id=counsellor_user_id,   # ✅ USER ID
+                counsellor_id=counsellor_user_id,
                 date=date,
                 start_time=start_time,
-                # end_time=end_time,
                 defaults={
-                    "is_available": True
+                    "is_available": True,
+                    "is_deleted": False
                 }
             )
 
-            if created:
+            # ✅ If slot already exists but is deleted, restore it
+            if not created and obj.is_deleted:
+                obj.is_deleted = False
+                obj.is_available = True
+                obj.save(update_fields=["is_deleted", "is_available"])
+
+            if created or not obj.is_deleted:
                 created_manual_slots.append(obj)
 
         # =========================
@@ -2438,31 +2450,31 @@ class SessionDashboardCountAPIView(APIView):
 
 
 FIXED_SLOTS = [
-    # ("10:00 AM", "12:00 PM"),
-    # ("12:00 PM", "02:00 PM"),
-    # ("02:00 PM", "04:00 PM"),
-    # ("04:00 PM", "06:00 PM"),
-    "08:00 AM",
-    "08:30 AM",
-    "09:00 AM",
-    "09:30 AM",
-    "10:00 AM",
-    "10:30 AM",
-    "11:00 AM",
-    "11:30 AM",
-    "12:00 PM",
-    "12:30 PM",
-    "01:00 PM",
-    "01:30 PM",
-    "02:00 PM",
-    "02:30 PM",
-    "03:00 PM",
-    "03:30 PM",
-    "04:00 PM",
-    "04:30 PM",
-    "05:00 PM",
-    "05:30 PM",
-    "06:00 PM",
+    # # ("10:00 AM", "12:00 PM"),
+    # # ("12:00 PM", "02:00 PM"),
+    # # ("02:00 PM", "04:00 PM"),
+    # # ("04:00 PM", "06:00 PM"),
+    # "08:00 AM",
+    # "08:30 AM",
+    # "09:00 AM",
+    # "09:30 AM",
+    # "10:00 AM",
+    # "10:30 AM",
+    # "11:00 AM",
+    # "11:30 AM",
+    # "12:00 PM",
+    # "12:30 PM",
+    # "01:00 PM",
+    # "01:30 PM",
+    # "02:00 PM",
+    # "02:30 PM",
+    # "03:00 PM",
+    # "03:30 PM",
+    # "04:00 PM",
+    # "04:30 PM",
+    # "05:00 PM",
+    # "05:30 PM",
+    # "06:00 PM",
 ]         
 
 class CounsellorSlotByDateAPIView(APIView):
@@ -2492,7 +2504,7 @@ class CounsellorSlotByDateAPIView(APIView):
             slots = Slot.objects.filter(
                 counsellor_id=counsellor_user_id,
                 date=selected_date,
-                is_deleted=False
+                # is_deleted=False
             ).order_by("start_time")
 
             # 🔹 If no slots exist → create fixed slots
@@ -2549,6 +2561,7 @@ class CounsellorSlotByDateAPIView(APIView):
                     "start_time": slot.start_time,
                     "mode": slot.mode,
                     "is_available": slot.is_available,
+                    "is_deleted": slot.is_deleted,
                     "status": booking_status_map.get(
                         slot.start_time,
                         "available"
