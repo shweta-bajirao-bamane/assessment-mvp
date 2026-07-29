@@ -279,25 +279,21 @@ const CreateSlot = () => {
                 <Divider />
 
                 <Space wrap>
-                  {item.slots?.length ? (
-                    item.slots.map((slot) => {
+                  {(() => {
+                    const visibleSlots = item.slots?.filter((slot) => !slot.is_deleted) || [];
+
+                    if (!visibleSlots.length) {
+                      return <Text type="colorTextSecondary">No slots available</Text>;
+                    }
+
+                    return visibleSlots.map((slot) => {
                       const isBooked = slot.status === "booked" || slot.status === "rescheduled";
-                      const isTimePassed = isSlotTimePassed(
-                        slot.start_time,
-                        item.date
-                      );
+                      const isTimePassed = isSlotTimePassed(slot.start_time, item.date);
 
                       const isButtonDisabled =
-                        !item.is_active ||
-                        !slot.is_available ||
-                        isBooked ||
-                        isTimePassed;   // ✅ NEW CONDITION
+                        !item.is_active || !slot.is_available || isBooked || isTimePassed;
 
-
-                      const isEyeDisabled =
-                        !item.is_active || isBooked || isTimePassed;
-
-
+                      const isEyeDisabled = !item.is_active || isBooked || isTimePassed;
 
                       return (
                         <Space key={slot.slot_id} size="small">
@@ -305,76 +301,49 @@ const CreateSlot = () => {
                             disabled={isButtonDisabled}
                             type={isBooked ? "primary" : "default"}
                             danger={isBooked}
-                            style={{
-                              opacity: isButtonDisabled ? 0.6 : 1,
-                            }}
+                            style={{ opacity: isButtonDisabled ? 0.6 : 1 }}
                           >
                             {slot.start_time}
                           </Button>
 
-                          {/* Only show eye icon if counsellor is active */}
                           {item.is_active && !isBooked && !isTimePassed && (
                             slot.is_available ? (
                               <EyeOutlined
                                 style={{
                                   fontSize: 18,
-                                  cursor: isEyeDisabled
-                                    ? "not-allowed"
-                                    : "pointer",
+                                  cursor: isEyeDisabled ? "not-allowed" : "pointer",
                                   color: "green",
                                   opacity: isEyeDisabled ? 0.5 : 1,
                                 }}
                                 onClick={() => {
-                                  if (!isEyeDisabled) {
-                                    handleAvailabilityToggle(
-                                      slot,
-                                      item
-                                    );
-                                  }
+                                  if (!isEyeDisabled) handleAvailabilityToggle(slot, item);
                                 }}
                               />
                             ) : (
                               <EyeInvisibleOutlined
                                 style={{
                                   fontSize: 18,
-                                  cursor: isEyeDisabled
-                                    ? "not-allowed"
-                                    : "pointer",
+                                  cursor: isEyeDisabled ? "not-allowed" : "pointer",
                                   color: "gray",
                                   opacity: isEyeDisabled ? 0.5 : 1,
                                 }}
                                 onClick={() => {
-                                  if (!isEyeDisabled) {
-                                    handleAvailabilityToggle(
-                                      slot,
-                                      item
-                                    );
-                                  }
+                                  if (!isEyeDisabled) handleAvailabilityToggle(slot, item);
                                 }}
                               />
                             )
                           )}
 
-                          {/* Only show delete icon if counsellor is active and slot is available and not booked */}
                           {item.is_active && slot.is_available && !isBooked && !isTimePassed && (
-
                             <CloseOutlined
-                              style={{
-                                fontSize: 16,
-                                color: "#ff4d4f",
-                                cursor: "pointer",
-                              }}
+                              style={{ fontSize: 16, color: "#ff4d4f", cursor: "pointer" }}
                               onClick={() => handleDeleteSlot(slot)}
                             />
                           )}
                         </Space>
                       );
-                    })
-                  ) : (
-                    <Text type="secondary">
-                      No slots available
-                    </Text>
-                  )}
+                    });
+                  })()}
                 </Space>
               </Card>
             </Col>
