@@ -454,3 +454,35 @@ class LandingPageSerializer(serializers.ModelSerializer):
             data["flyer_image"] = request.build_absolute_uri(instance.flyer_image.url)
 
         return data
+    
+class UserProgramPackageUpdateSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = UserProgramPackage
+        fields = [
+            "program",
+            "package",
+        ]
+        
+class UserProgramPackageResponseSerializer(serializers.ModelSerializer):
+    program_id = serializers.IntegerField(source="program.id", read_only=True)
+    program_name = serializers.CharField(source="program.name", read_only=True)
+
+    package_id = serializers.IntegerField(source="package.id", read_only=True)
+    package_name = serializers.CharField(source="package.name", read_only=True)
+    price = serializers.DecimalField(
+        source="package.price",
+        max_digits=20,
+        decimal_places=2,
+        read_only=True
+    )
+
+    class Meta:
+        model = UserProgramPackage
+        fields = [
+            "program_id",
+            "program_name",
+            "package_id",
+            "package_name",
+            "price",
+        ]

@@ -818,6 +818,12 @@ class PaymentCreateStudentSerializer(serializers.ModelSerializer):
         allow_null=True,
         write_only=True
     )
+    
+    preferred_counselling_mode = serializers.CharField(
+        required=False,
+        allow_blank=False,
+        write_only=True,
+    )
     package = serializers.PrimaryKeyRelatedField(
         queryset=Package.objects.all(),
         many=True
@@ -839,6 +845,7 @@ class PaymentCreateStudentSerializer(serializers.ModelSerializer):
         fields = [
             "student_profile",
             "handholding_participant",
+            "preferred_counselling_mode",
             "package",
             "amount",
             "payment_type",
@@ -1033,6 +1040,7 @@ class PaymentCreateStudentSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop("student_profile", None)
         validated_data.pop("handholding_participant", None)
+        validated_data.pop("preferred_counselling_mode", None) 
 
         remaining_amount = validated_data.pop("remaining_amount")
 
@@ -1077,6 +1085,7 @@ class PaymentCreateStudentSerializer(serializers.ModelSerializer):
 
         student_profile = validated_data.pop("student_profile", None)
         validated_data.pop("remaining_amount", None)
+        validated_data.pop("preferred_counselling_mode", None)
 
         # =========================
         # 🎓 Update user

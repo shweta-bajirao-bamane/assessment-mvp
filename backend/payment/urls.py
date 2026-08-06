@@ -1,6 +1,6 @@
 from django.urls import path
 
-from payment.views import GenerateReceiptByHandHoldingParticipantAPIView, GenerateReceiptByStudentAPIView, HandHoldingPaymentReminderAPI, HandholdingPaymentProgressAPIView, PaymentCreateAPIView, PaymentCreateByStudentAPIView, PaymentListAPIView, PaymentLogListAPIView, PaymentProofFileView, PaymentReminderAPI, PaymentStatsAPIView, PendingHandHoldingParticipantsAPIView, PendingPaymentUsersAPIView, StudentPackagePaymentSummaryAPIView, StudentPaymentDetailAPIView, StudentPaymentListAPIView, StudentPaymentProgressAPIView, UpdatePaymentStatusAPIView, VerifyPaymentAPIView
+from payment.views import GenerateReceiptByHandHoldingParticipantAPIView, GenerateReceiptByStudentAPIView, HandHoldingPaymentReminderAPI, HandholdingPaymentProgressAPIView, PaymentCreateAPIView, PaymentCreateByStudentAPIView, PaymentCreateByUserAPIView, PaymentListAPIView, PaymentLogListAPIView, PaymentProofFileView, PaymentReminderAPI, PaymentStatsAPIView, PendingHandHoldingParticipantsAPIView, PendingPaymentUsersAPIView, StudentPackagePaymentSummaryAPIView, StudentPaymentDetailAPIView, StudentPaymentListAPIView, StudentPaymentProgressAPIView, UpdatePaymentStatusAPIView, VerifyPaymentAPIView
 
 
 urlpatterns = [
@@ -77,9 +77,14 @@ urlpatterns = [
     path("handholding/receipt/<int:participant_id>/", GenerateReceiptByHandHoldingParticipantAPIView.as_view()),
     
     path(
-    "payment/create/student/<int:student_id>/",
-    PaymentCreateByStudentAPIView.as_view()
-),
+        "payment/create/student/<int:student_id>/",
+        PaymentCreateByStudentAPIView.as_view()
+    ),
+    path(
+        "create/basic-user/<int:user_id>/",
+        PaymentCreateByUserAPIView.as_view(),
+        name="payment-create-user",
+    ),
 
 # path(
 #     "payment/create/student/<int:student_id>/<int:payment_id>/",

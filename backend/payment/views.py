@@ -3,13 +3,13 @@ from decimal import Decimal
 from django.db import models
 from django.shortcuts import get_object_or_404, render
 
-from accounts.models import User
+from accounts.models import Role, User
 
 from event.models import HandHoldingParticipant
 from counselling_slot.models import Booking
 from counselling_slot.tasks import create_system_notification
 from report.models import Report, Review
-from lead_registration.models import StudentProfile
+from lead_registration.models import Lead, StudentProfile
 from lead_registration.serializers import PaymentDetailSerializer
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -31,10 +31,12 @@ from django.db.models import Q, Count, Sum
 from accounts.permissions import IsAdmin, IsSuperAdmin
 from rest_framework.permissions import IsAuthenticated
 
+from accounts.constants import PROGRAM_PREFIX_MAP
 from payment.models import Payment, PaymentLog
 from payment.serializers import PaymentCreateSerializer, PaymentCreateStudentSerializer, PaymentListSerializer, PaymentLogSerializer, PaymentResponseSerializer, StudentPaymentDetailSerializer
 from payment.utils import generate_receipt_pdf, send_payment_approved_email, send_payment_created_email, send_payment_reject_email, send_payment_reject_whatsapp, send_payment_rejected_email, send_payment_reminder_email, send_payment_updated_email
-from program_package.models import Package, UserProgramPackage
+from program_package.models import CollegeListAnalysis, Package, UserProgramPackage
+from exam.models import UserExam
 
 User = get_user_model()
 
@@ -3618,6 +3620,437 @@ class PaymentCreateByStudentAPIView(APIView):
             },
             status=status.HTTP_200_OK
         )
+        
+        
+class PaymentCreateByUserAPIView(APIView):
+    """
+    Create Payment using User ID.
+
+    URL:
+    POST /api/payment/create/user/<user_id>/
+
+    Extra functionality:
+    ✅ Creates StudentProfile if not exists
+    ✅ Updates Lead status = converted after successful payment
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    # --------------------------------------------
+    # Same unlock_report_if_paid() method
+    # Copy exactly from your existing API
+    # --------------------------------------------
+    def unlock_report_if_paid(self, payment):
+        """
+        Unlock report ONLY if:
+        ✅ Full package payment completed
+        ✅ Review submitted
+        ✅ Booking completed
+        Skip report logic for College List Analysis packages.
+        """
+        
+        # ======================================
+        # 🚫 Skip report lock/unlock for
+        # College List Analysis students
+        # ======================================
+        # if (
+        #     payment.package
+        #     and payment.package.engineering_test_analysis
+        # ):
+        #     return
+        if payment.package.filter(
+            engineering_test_analysis=True
+        ).exists():
+            return
+
+        from django.db.models import Sum
+
+        # =========================
+        # 💳 Total Paid
+        # =========================
+        total_paid = (
+            Payment.objects.filter(
+                user=payment.user
+                # package=payment.package
+            ).aggregate(
+                total=Sum("amount")
+            )["total"] or 0
+        )
+
+        from decimal import Decimal
+
+        package_price = sum(
+            (pkg.price or Decimal("0"))
+            for pkg in payment.package.all()
+        )
+
+        # =========================
+        # 📝 Review Check
+        # =========================
+        submitted_review = (
+            Review.objects.filter(
+                user=payment.user,
+                review_status="submitted"
+            ).exists()
+        )
+
+        # =========================
+        # 🎓 Student Profile
+        # =========================
+        student_profile = (
+            StudentProfile.objects.filter(
+                user=payment.user
+            ).first()
+        )
+
+        # =========================
+        # 📅 Booking Check
+        # =========================
+        completed_booking = False
+
+        if student_profile:
+            completed_booking = (
+                Booking.objects.filter(
+                    student=student_profile,
+                    status="completed"
+                ).exists()
+            )
+
+        # =========================
+        # 🔓 Unlock Rule
+        # =========================
+        if (
+            total_paid >= package_price
+            and submitted_review
+            and completed_booking
+        ):
+            Report.objects.filter(
+                user=payment.user
+            ).update(
+                report_status="received_unlocked"
+            )
+
+        else:
+            Report.objects.filter(
+                user=payment.user
+            ).update(
+                report_status="received_locked"
+            )
+            
+    def post(self, request, user_id):
+        print("Inside PaymentCreateByUserAPIView")
+        print("URL user_id:", user_id)
+
+        user = get_object_or_404(User, id=user_id)
+
+        # ---------------------------------------
+        # Create Student Profile if not exists
+        # ---------------------------------------
+        student_profile, created = StudentProfile.objects.get_or_create(
+            user=user
+        )
+        # Get lead using user's email
+        lead = Lead.objects.filter(email=user.email).first()
+
+        # Copy study_class from Lead to StudentProfile
+        if lead and lead.study_class:
+            student_profile.study_class = lead.study_class
+            student_profile.save(update_fields=["study_class"])
+
+        data = request.data.copy()
+        data["student_profile"] = student_profile.id
+
+        serializer = PaymentCreateStudentSerializer(
+            data=data,
+            context={"request": request},
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                {
+                    "success": False,
+                    "errors": get_first_error(serializer.errors),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+
+            payment = serializer.save()
+            
+            preferred_counselling_mode = serializer.validated_data.get(
+                "preferred_counselling_mode"
+            )
+
+            if preferred_counselling_mode:
+                student_profile.preferred_counselling_mode = preferred_counselling_mode
+                student_profile.save(update_fields=["preferred_counselling_mode"])
+            
+            # ==========================================
+            # CREATE USER PROGRAM PACKAGE / EXAM / BOOKING
+            # IF NOT ALREADY CREATED
+            # ==========================================
+
+            packages = payment.package.all()
+            
+            # =====================================
+            # ✅ UPDATE USER NAME PREFIX
+            # =====================================
+
+            programs = []
+
+            for package in packages:
+                if package.program not in programs:
+                    programs.append(package.program)
+
+            prefixes = []
+
+            for program in programs:
+                normalized_name = program.name.strip().lower()
+
+                prefix = PROGRAM_PREFIX_MAP.get(normalized_name)
+
+                if prefix and prefix not in prefixes:
+                    prefixes.append(prefix)
+
+            prefix_text = " | ".join(prefixes)
+
+            first_name = user.first_name.strip()
+
+            # Remove existing prefix if already present
+            if " - " in first_name:
+                first_name = first_name.split(" - ", 1)[1].strip()
+
+            # Add latest prefix
+            if prefix_text:
+                first_name = f"{prefix_text} - {first_name}"
+
+            if user.first_name != first_name:
+                user.first_name = first_name
+                user.save(update_fields=["first_name"])
+
+            student_profile = StudentProfile.objects.get(user=user)
+
+            # Existing program-package mappings
+            existing_upp = {
+                (upp.program_id, upp.package_id)
+                for upp in UserProgramPackage.objects.filter(user=user)
+            }
+
+            for package in packages:
+
+                program = package.program
+
+                # -----------------------------
+                # User Program Package
+                # -----------------------------
+                if (program.id, package.id) not in existing_upp:
+                    UserProgramPackage.objects.create(
+                        user=user,
+                        program=program,
+                        package=package,
+                        assigned_by="payment"
+                    )
+
+                # -----------------------------
+                # Aptitude Test
+                # -----------------------------
+                if package.aptitude_test:
+
+                    UserExam.objects.get_or_create(
+                        user=user,
+                        program=program,
+                        package=package,
+                        defaults={
+                            "status": "not_started"
+                        }
+                    )
+
+                # -----------------------------
+                # Engineering Test Analysis
+                # -----------------------------
+                elif package.engineering_test_analysis:
+
+                    CollegeListAnalysis.objects.get_or_create(
+                        user=user,
+                        program=program,
+                        package=package,
+                        defaults={
+                            "status": "not_started"
+                        }
+                    )
+
+                    Booking.objects.get_or_create(
+                        student=student_profile,
+                        program=program,
+                        package=package,
+                        defaults={
+                            "status": "not_booked"
+                        }
+                    )
+
+                # -----------------------------
+                # Normal Package
+                # -----------------------------
+                else:
+
+                    Booking.objects.get_or_create(
+                        student=student_profile,
+                        program=program,
+                        package=package,
+                        defaults={
+                            "status": "not_booked"
+                        }
+                    )
+            
+            # ---------------------------------------
+            # Update User Role to Student
+            # ---------------------------------------
+            student_role = Role.objects.filter(name__iexact="student").first()
+
+            if student_role and user.role_id != student_role.id:
+                user.role = student_role
+                user.save(update_fields=["role"])
+
+            # Existing report unlock logic
+            self.unlock_report_if_paid(payment)
+
+            # ---------------------------------------
+            # Update Lead Status
+            # ---------------------------------------
+            Lead.objects.filter(
+                email=user.email
+            ).update(
+                status="converted"
+            )
+
+            # ---------------------------------------
+            # Notification
+            # ---------------------------------------
+            user_name = f"{payment.user.first_name} {payment.user.last_name}"
+
+            title = "Payment Received"
+
+            message = (
+                f"User {user_name} has successfully made a payment of ₹{payment.amount}."
+            )
+
+            admins = User.objects.filter(is_superuser=True)
+
+            for admin in admins:
+
+                on_commit(
+                    lambda admin_id=admin.id: safe_notify(
+                        admin_id,
+                        title,
+                        message,
+                    )
+                )
+
+        try:
+            send_payment_created_email(
+                payment.user,
+                payment,
+            )
+        except Exception as e:
+            print(e)
+
+        response_data = PaymentResponseSerializer(
+            payment,
+            context={"request": request},
+        ).data
+
+        return Response(
+            {
+                "success": True,
+                "message": "Payment created successfully.",
+                "user_id": user.id,
+                "student_profile_id": student_profile.id,
+                "data": response_data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+        
+    def put(self, request, user_id):
+
+        user = get_object_or_404(User, id=user_id)
+
+        student_profile = get_object_or_404(
+            StudentProfile,
+            user=user,
+        )
+
+        payment = (
+            Payment.objects.filter(user=user)
+            .exclude(status="not_paid")
+            .exclude(amount=0)
+            .order_by("-created_at")
+            .first()
+        )
+
+        if not payment:
+            return Response(
+                {
+                    "success": False,
+                    "message": "No payment found.",
+                },
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        data = request.data.copy()
+        data["student_profile"] = student_profile.id
+
+        serializer = PaymentCreateStudentSerializer(
+            payment,
+            data=data,
+            partial=True,
+            context={"request": request},
+        )
+
+        if not serializer.is_valid():
+            return Response(
+                {
+                    "success": False,
+                    "errors": get_first_error(serializer.errors),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        with transaction.atomic():
+
+            payment = serializer.save()
+            
+            preferred_counselling_mode = serializer.validated_data.get(
+                "preferred_counselling_mode"
+            )
+
+            if preferred_counselling_mode:
+                student_profile.preferred_counselling_mode = preferred_counselling_mode
+                student_profile.save(update_fields=["preferred_counselling_mode"])
+
+            self.unlock_report_if_paid(payment)
+
+        send_payment_updated_email(
+            payment.user,
+            payment,
+        )
+
+        response_data = PaymentResponseSerializer(
+            payment,
+            context={"request": request},
+        ).data
+
+        return Response(
+            {
+                "success": True,
+                "message": "Payment updated successfully.",
+                "user_id": user.id,
+                "student_profile_id": student_profile.id,
+                "data": response_data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
         
         
         

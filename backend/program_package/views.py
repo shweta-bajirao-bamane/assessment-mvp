@@ -10,7 +10,7 @@ from accounts.permissions import IsAdmin, IsSuperAdmin
 from report.models import Report
 from lead_registration.models import StudentProfile
 from program_package.models import Answer, CollegeListAnalysis, LandingPage, Package, PackageFeature, Program, QuestionAnswer, UserProgramPackage
-from program_package.serializers import CollegeListAnalysisSerializer, LandingPageSerializer, MultipleProgramsWithPackagesSerializer, PackageCreateSerializer, PackageListSerializer, PackageSerializer, ProgramListSerializer, ProgramSerializer, ProgramWithPackagesSerializer, QuestionAnswerSerializer
+from program_package.serializers import CollegeListAnalysisSerializer, LandingPageSerializer, MultipleProgramsWithPackagesSerializer, PackageCreateSerializer, PackageListSerializer, PackageSerializer, ProgramListSerializer, ProgramSerializer, ProgramWithPackagesSerializer, QuestionAnswerSerializer, UserProgramPackageResponseSerializer, UserProgramPackageUpdateSerializer
 from django.db.models import Count, Sum
 
 
@@ -1004,6 +1004,51 @@ class EngineeringAnalysisDashboardAPIView(APIView):
             "reports_uploaded": report_uploaded_count,
             "pending_report_upload": pending_report_count
         })
+ 
+class UserProgramPackageUpdateAPIView(APIView):
+    """
+    Update Program & Package using User ID
+
+    PUT /api/user-program-package/<user_id>/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def put(self, request, user_id):
+
+        user_program = get_object_or_404(
+            UserProgramPackage,
+            user_id=user_id
+        )
+
+        serializer = UserProgramPackageUpdateSerializer(
+            user_program,
+            data=request.data,
+            partial=True
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+
+            response_serializer = UserProgramPackageResponseSerializer(user_program)
+
+            return Response(
+                {
+                    "success": True,
+                    "message": "Program and Package updated successfully.",
+                    "data": response_serializer.data,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        return Response(
+            {
+                "success": False,
+                "errors": serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+ 
         
 class CreateLandingPageAPIView(APIView):
     permission_classes = [AllowAny]  # remove if not needed

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from program_package.views import  ActiveProgramListAPIView, AddProgramAPIView, AddQuestionAPIView, CollegeListAnalysisListAPIView, CollegeListAnalysisStatusAPIView, CreateLandingPageAPIView, DashboardCountAPIView, EngineeringAnalysisDashboardAPIView, ExcludeHandholdingProgramListAPIView, LandingPageByPackageAPIView, MultipleProgramPackagesAPIView, PackageCreateAPIView, PackageListAPIView, ProgramListAPIView, ProgramPackageDetailAPIView, ProgramPackagesAPIView, StartQuestionAPIView, SubmitMultipleAnswersAPIView, UpdateMultipleAnswersAPIView, UpdateProgramAPIView
+from program_package.views import  ActiveProgramListAPIView, AddProgramAPIView, AddQuestionAPIView, CollegeListAnalysisListAPIView, CollegeListAnalysisStatusAPIView, CreateLandingPageAPIView, DashboardCountAPIView, EngineeringAnalysisDashboardAPIView, ExcludeHandholdingProgramListAPIView, LandingPageByPackageAPIView, MultipleProgramPackagesAPIView, PackageCreateAPIView, PackageListAPIView, ProgramListAPIView, ProgramPackageDetailAPIView, ProgramPackagesAPIView, StartQuestionAPIView, SubmitMultipleAnswersAPIView, UpdateMultipleAnswersAPIView, UpdateProgramAPIView, UserProgramPackageUpdateAPIView
 
 
 urlpatterns = [
@@ -27,6 +27,11 @@ urlpatterns = [
         "programs/<int:program_id>/packages/<int:package_id>/",
         ProgramPackageDetailAPIView.as_view(),
         name="program-package-detail"
+    ),
+    path(
+        "user-program-package/<int:user_id>/",
+        UserProgramPackageUpdateAPIView.as_view(),
+        name="user-program-package-update",
     ),
     
     # path('update-packages/<int:package_id>/', AddPackageAPIView.as_view(), name='add-package'),

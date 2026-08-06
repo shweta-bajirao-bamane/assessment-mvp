@@ -1302,24 +1302,165 @@ class AddUserAPIView(APIView):
                 profile.preferred_counselling_mode = data.get("preferred_counselling_mode", profile.preferred_counselling_mode)
                 profile.save()
 
+                # if programs and packages:
+
+                #     UserProgramPackage.objects.filter(
+                #         user=user
+                #     ).delete()
+
+                #     upp_list = []
+
+                #     for program, package in zip(programs, packages):
+
+                #         upp = UserProgramPackage.objects.create(
+                #             user=user,
+                #             program=program,
+                #             package=package,
+                #             assigned_by=request.user.email
+                #         )
+
+                #         upp_list.append(upp)
+                
+                upp_list = list(
+                    UserProgramPackage.objects.filter(user=user)
+                )
+
                 if programs and packages:
 
-                    UserProgramPackage.objects.filter(
-                        user=user
-                    ).delete()
+                    # ------------------------------------
+                    # Update User Role
+                    # ------------------------------------
+                    is_handholding = any(
+                        package.is_handholding
+                        for package in packages
+                    )
 
-                    upp_list = []
+                    if is_handholding:
+                        role = Role.objects.get(name="handholding")
+                    else:
+                        role = Role.objects.get(name="student")
 
+                    if user.role_id != role.id:
+                        user.role = role
+                        user.save(update_fields=["role"])
+
+                    # ------------------------------------
+                    # Program / Package
+                    # ------------------------------------
                     for program, package in zip(programs, packages):
 
-                        upp = UserProgramPackage.objects.create(
+                        upp, created = UserProgramPackage.objects.get_or_create(
                             user=user,
                             program=program,
                             package=package,
-                            assigned_by=request.user.email
+                            defaults={
+                                "assigned_by": request.user.email
+                            }
                         )
 
-                        upp_list.append(upp)
+                        if not created:
+                            upp.assigned_by = request.user.email
+                            upp.save(update_fields=["assigned_by"])
+
+                        if upp not in upp_list:
+                            upp_list.append(upp)
+
+                        # ------------------------------------
+                        # Aptitude Test
+                        # ------------------------------------
+                        if package.aptitude_test:
+
+                            UserExam.objects.get_or_create(
+                                user=user,
+                                program=program,
+                                package=package,
+                                defaults={
+                                    "status": "not_started"
+                                }
+                            )
+
+                        # ------------------------------------
+                        # Engineering Analysis
+                        # ------------------------------------
+                        elif package.engineering_test_analysis:
+
+                            CollegeListAnalysis.objects.get_or_create(
+                                user=user,
+                                program=program,
+                                package=package,
+                                defaults={
+                                    "status": "not_started"
+                                }
+                            )
+
+                            Booking.objects.get_or_create(
+                                student=profile,
+                                program=program,
+                                package=package,
+                                defaults={
+                                    "status": "not_booked"
+                                }
+                            )
+
+                        # ------------------------------------
+                        # Normal Counselling
+                        # ------------------------------------
+                        else:
+
+                            Booking.objects.get_or_create(
+                                student=profile,
+                                program=program,
+                                package=package,
+                                defaults={
+                                    "status": "not_booked"
+                                }
+                            )
+                        
+                # ==========================================
+                # UPDATE EXISTING PAYMENT FOR NEW PACKAGES
+                # ==========================================
+
+                payment = (
+                    Payment.objects
+                    .filter(user=user)
+                    .order_by("-created_at")
+                    .first()
+                )
+
+                if payment:
+
+                    # Existing packages already attached to payment
+                    existing_packages = list(payment.package.all())
+
+                    # Add newly selected packages
+                    for pkg in packages:
+                        if pkg not in existing_packages:
+                            payment.package.add(pkg)
+
+                    # Total amount of all packages attached to payment
+                    total_package_price = (
+                        payment.package.aggregate(
+                            total=Sum("price")
+                        )["total"] or Decimal("0")
+                    )
+
+                    paid_amount = payment.amount or Decimal("0")
+
+                    # ------------------------------------
+                    # Update payment status
+                    # ------------------------------------
+                    if payment.status != "verification_pending":
+
+                        if paid_amount <= 0:
+                            payment.status = "not_paid"
+
+                        elif paid_amount < total_package_price:
+                            payment.status = "partial_paid"
+
+                        else:
+                            payment.status = "fully_paid"
+
+                        payment.save(update_fields=["status"])
 
             response_data = UserProgramPackageDetailSerializer(
                 upp_list,
@@ -3788,70 +3929,43 @@ class StudentRegistrationAPIView(APIView):
                 student_user.phone = data.get("student_mobile") or None
                 student_user.save()
 
-            # # ===============================
-            # # Parent User
-            # # ===============================
+            # ===============================
+            # Parent User
+            # ===============================
             # parent_name = data.get("parent_name", "").strip()
             # parent_first, *parent_last = parent_name.split(" ", 1)
             # parent_last_name = parent_last[0] if parent_last else ""
 
             # parent_user, parent_created = User.objects.get_or_create(
-            #     email=data["parent_email"],
-            #     defaults={
-            #         "phone": data.get("parent_mobile") or None,
-            #         "role": parent_role,
-            #         "first_name": parent_first,
-            #         "last_name": parent_last_name,
-            #         "is_active": True
-            #     }
+            #     email=data["parent_email"]
             # )
+
+            # # Always update with entered values
+            # parent_user.email = data["parent_email"]
+            # parent_user.first_name = parent_first
+            # parent_user.last_name = parent_last_name
+            # parent_user.phone = data.get("parent_mobile") or None
+            # parent_user.role = parent_role
+            # parent_user.is_active = True
 
             # if parent_created:
             #     parent_password = generate_password()
             #     parent_user.set_password(parent_password)
-            #     parent_user.save()
-            # else:
-            #     parent_user.first_name = parent_first
-            #     parent_user.last_name = parent_last_name
-            #     parent_user.phone = data.get("parent_mobile") or None
-            #     parent_user.save()
-            # ===============================
-            # Parent User
-            # ===============================
-            parent_name = data.get("parent_name", "").strip()
-            parent_first, *parent_last = parent_name.split(" ", 1)
-            parent_last_name = parent_last[0] if parent_last else ""
 
-            parent_user, parent_created = User.objects.get_or_create(
-                email=data["parent_email"]
-            )
+            # parent_user.save()
 
-            # Always update with entered values
-            parent_user.email = data["parent_email"]
-            parent_user.first_name = parent_first
-            parent_user.last_name = parent_last_name
-            parent_user.phone = data.get("parent_mobile") or None
-            parent_user.role = parent_role
-            parent_user.is_active = True
-
-            if parent_created:
-                parent_password = generate_password()
-                parent_user.set_password(parent_password)
-
-            parent_user.save()
-
-            # ===============================
-            # Parent Profile (SAFE)
-            # ===============================
-            parent_profile, _ = ParentProfile.objects.get_or_create(
-                user=parent_user
-            )
+            # # ===============================
+            # # Parent Profile (SAFE)
+            # # ===============================
+            # parent_profile, _ = ParentProfile.objects.get_or_create(
+            #     user=parent_user
+            # )
             
-            # ===============================
-            # Link Parent with Lead
-            # ===============================
-            lead.parent = parent_profile
-            lead.save(update_fields=["parent"])
+            # # ===============================
+            # # Link Parent with Lead
+            # # ===============================
+            # lead.parent = parent_profile
+            # lead.save(update_fields=["parent"])
 
             # ===============================
             # Assign Program
@@ -3878,7 +3992,7 @@ class StudentRegistrationAPIView(APIView):
                 "message": "Registration successful",
                 "lead_id": lead.id,
                 "student_user_id": student_user.id,
-                "parent_id": parent_profile.id
+                # "parent_id": parent_profile.id
             }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
@@ -4034,13 +4148,13 @@ class VerifyStudentOTPAPIView(APIView):
 
     def post(self, request):
         student_email = request.data.get("student_email")
-        parent_email = request.data.get("parent_email")
+        # parent_email = request.data.get("parent_email")
         otp = request.data.get("otp")
 
-        if not student_email or not parent_email or not otp:
+        if not student_email or not otp:
             return Response(
                 {
-                    "message": "student_email, parent_email and otp are required"
+                    "message": "student_email and otp are required"
                 },
                 status=status.HTTP_400_BAD_REQUEST
             )
@@ -4071,34 +4185,35 @@ class VerifyStudentOTPAPIView(APIView):
         otp_obj.delete()
 
         # Check parent email
-        parent_user = User.objects.filter(
-            email=parent_email,
-            role__name="parent"
-        ).first()
+        # parent_user = User.objects.filter(
+        #     email=parent_email,
+        #     role__name="parent"
+        # ).first()
 
-        if parent_user:
-            try:
-                parent_profile = parent_user.parent_profile
-            except ParentProfile.DoesNotExist:
-                return Response(
-                    {"message": "Parent profile not found"},
-                    status=status.HTTP_404_NOT_FOUND
-                )
+        # if parent_user:
+        #     try:
+        #         parent_profile = parent_user.parent_profile
+        #     except ParentProfile.DoesNotExist:
+        #         return Response(
+        #             {"message": "Parent profile not found"},
+        #             status=status.HTTP_404_NOT_FOUND
+        #         )
 
-            return Response(
-                {
-                    "message": "OTP verified successfully",
-                    "parent_exists": True,
-                    "parent_name": f"{parent_user.first_name} {parent_user.last_name}",
-                    "parent_id": parent_profile.id
-                },
-                status=status.HTTP_200_OK
-            )
+            # return Response(
+            #     {
+            #         "message": "OTP verified successfully",
+            #         "parent_exists": True,
+            #         # "parent_name": f"{parent_user.first_name} {parent_user.last_name}",
+            #         # "parent_id": parent_profile.id
+            #     },
+            #     status=status.HTTP_200_OK
+            # )
 
         return Response(
             {
+                "success": True,
                 "message": "OTP verified successfully",
-                "parent_exists": False
+                # "parent_exists": False
             },
             status=status.HTTP_200_OK
         )
