@@ -32,6 +32,7 @@ import {
   ExclamationCircleFilled,
   SwapOutlined,
   RetweetOutlined,
+   ClockCircleFilled,
 } from "@ant-design/icons";
 import { useNavigate, useLocation, Outlet } from "react-router-dom";
 import NotificationDropdown from "../components/student/pages/Notification";
@@ -61,14 +62,15 @@ export default function StudentLayout() {
   const tokenFromStorage = localStorage.getItem("studentToken");
   // const selectedPackage = localStorage.getItem("selectedPackage");
   const getDashboardPath = () => "/student/dashboard";
-  const adminRole = localStorage.getItem("adminRole");
-  const isBasicUser = adminRole === "basic_user";
+  const adminRoleFromStorage = localStorage.getItem("adminRole");
+  const adminRole = profile?.role || adminRoleFromStorage;
+  const isBasicUser = String(adminRole || "").toLowerCase() === "basic_user";
   const profileRole = String(profile?.role || "").toLowerCase();
   const isFreeUser =
     profileRole === "basic_user" ||
     (!profileRole && !profile?.package_id && !profile?.program_id);
   const [showModal, setShowModal] = useState(false);
-
+  const [paymentPendingModal, setPaymentPendingModal] = useState(false);
 
   const selectedProgramRedux = useSelector(
     (state) => state.programs?.selectedProgram
@@ -145,6 +147,25 @@ export default function StudentLayout() {
   }
 }, [profile]);
 
+useEffect(() => {
+  const handler = () => {
+    const pending = localStorage.getItem("paymentVerificationPending");
+    if (pending === "true" && isBasicUser) {
+      setPaymentPendingModal(true);
+    }
+  };
+
+  window.addEventListener("paymentVerificationPending", handler);
+
+  // Check existing flag on mount (e.g., after refresh)
+  const pending = localStorage.getItem("paymentVerificationPending");
+  if (pending === "true" && isBasicUser) {
+    setPaymentPendingModal(true);
+  }
+
+  return () => window.removeEventListener("paymentVerificationPending", handler);
+}, [isBasicUser]);
+
   // Check if modal should be shown on component mount
   useEffect(() => {
     const modalTriggered = localStorage.getItem("showConversionModal");
@@ -175,17 +196,24 @@ export default function StudentLayout() {
 
   // Disable right-click context menu
 
-  useEffect(() => {
-  const disableRightClick = (e) => {
-    e.preventDefault();
-  };
+//   useEffect(() => {
+//   const disableRightClick = (e) => {
+//     e.preventDefault();
+//   };
 
-  document.addEventListener("contextmenu", disableRightClick);
+//   document.addEventListener("contextmenu", disableRightClick);
 
-  return () => {
-    document.removeEventListener("contextmenu", disableRightClick);
-  };
-}, []);
+//   return () => {
+//     document.removeEventListener("contextmenu", disableRightClick);
+//   };
+// }, []);
+
+useEffect(() => {
+  if (profile?.id) {
+    localStorage.setItem("userId", profile.id);
+    console.log("Stored User ID:", profile.id);
+  }
+}, [profile]);
 
   useEffect(() => {
     if (profile?.role) {
@@ -991,7 +1019,84 @@ export default function StudentLayout() {
             </Header>
           )}
 
+{isBasicUser && paymentPendingModal && (
+ <Modal
+  open={paymentPendingModal}
+  centered
+  closable={false}
+  maskClosable={false}
+  keyboard={false}
+  footer={null}
+  width={460}
+>
+  <div style={{ padding: "8px 4px" }}>
+    {/* Header */}
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 14,
+        marginBottom: 20,
+      }}
+    >
+      <ExclamationCircleFilled
+        style={{
+          fontSize: 40,
+          color: adminTheme.token.colorWarning,
+        }}
+      />
 
+      <div>
+        <div
+          style={{
+            fontSize: 22,
+            fontWeight: 600,
+            color: "#262626",
+          }}
+        >
+          Payment Under Verification
+        </div>
+
+        <div
+          style={{
+            color: adminTheme.token.colorTextSecondary,
+            marginTop: 4,
+          }}
+        >
+ Your payment has been received successfully and is currently awaiting
+      admin verification.
+        </div>
+      </div>
+    </div>
+
+    <Alert
+      type="warning"
+      showIcon
+      message="Action Required"
+      description={
+        <>
+Please <b>logout now</b> and login again to continue using your dashboard.
+        </>
+      }
+      style={{
+        marginBottom: 24,
+        borderRadius: 10,
+      }}
+    />
+
+    <Button
+      type="primary"
+      danger
+      block
+      size="large"
+      icon={<LogoutOutlined />}
+      onClick={handleLogout}
+    >
+      Logout Now
+    </Button>
+  </div>
+</Modal>
+)}
 
           {/* <Modal
             open={showModal}
@@ -1048,16 +1153,22 @@ export default function StudentLayout() {
             </div>
           </Modal> */}
 
-          <Content
-            style={{
-              margin: 16,
-              padding: 16,
-              background: "#eeeeef",
-              borderRadius: token.borderRadius,
-            }}
-          >
-            <Outlet />
-          </Content>
+          
+
+  <Content
+  style={{
+    margin: 16,
+    padding: 16,
+    background: "#eeeeef",
+    borderRadius: token.borderRadius,
+    pointerEvents:
+      isBasicUser && paymentPendingModal ? "none" : "auto",
+    opacity:
+      isBasicUser && paymentPendingModal ? 0.5 : 1,
+  }}
+>
+  <Outlet />
+</Content>
         </Layout>
       </Layout>
     </ConfigProvider>

@@ -16,15 +16,13 @@ import {
 import {
   QrcodeOutlined,
   BankOutlined,
-  WhatsAppOutlined,
-  PhoneOutlined,
   CheckCircleFilled,
   UploadOutlined,
 } from "@ant-design/icons";
 import { useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchStudentPaymentHistory } from "../../../adminSlices/paymentSlice";
-import { fetchProgramPackageDetails } from "../../../adminSlices/packageSlice";
+import { fetchProgramPackageDetails, assignUserProgramPackage } from "../../../adminSlices/packageSlice";
 import UploadPaymentModal from "../modals/UploadPaymentModal";
 
 
@@ -40,6 +38,7 @@ const PaymentPage = () => {
   const { packageId, programId, isFreeUser } = location.state || {};
   const [uploadModalOpen, setUploadModalOpen] = useState(false);
   const [paymentUploaded, setPaymentUploaded] = useState(false);
+  const [assignedPackage, setAssignedPackage] = useState(null);
 
   const { selectedPackage } = useSelector((state) => state.packages);
 
@@ -49,7 +48,8 @@ const PaymentPage = () => {
 
   const studentId = localStorage.getItem("studentId");
   const package_price = Number(localStorage.getItem("packagePrice")) || 0;
-  const role = localStorage.getItem("adminRole");
+  const adminRole = localStorage.getItem("adminRole");
+  const userId = localStorage.getItem("userId");
 
   const [mode, setMode] = useState("UPI");
 
@@ -66,10 +66,6 @@ const PaymentPage = () => {
   const isMobile = !screens.md;
   const isTablet = screens.md && !screens.lg;
 
-  const adminWhatsApp = "9922695424";
-  const adminPhone = "9922695424";
-
-
   /* ================= FETCH AMOUNT FROM API ================= */
   useEffect(() => {
     if (isFreeUser && programId && packageId) {
@@ -85,10 +81,10 @@ const PaymentPage = () => {
 
   /* ================= FETCH STUDENT PAYMENT HISTORY ================= */
   useEffect(() => {
-    if (role === "student" && studentId) {
+    if (adminRole === "student" && studentId) {
       dispatch(fetchStudentPaymentHistory(studentId));
     }
-  }, [dispatch, role, studentId]);
+  }, [dispatch, adminRole, studentId]);
 
 
   return (
@@ -282,22 +278,8 @@ const PaymentPage = () => {
 
 
                 <Divider />
-                {role === "basic_user" && (
-                  <Alert
-                    message="After making payment"
-                    description={
-                      <>
-                        Please send payment screenshot to Admin's WhatsApp{" "}
-                        <a href="tel:9922695424">9922695424</a> or contact Admin for confirmation.
-                      </>
-                    }
-                    type="info"
-                    showIcon
-                    style={{ marginBottom: 24 }}
-                  />
-                )}
 
-                {role === "student" && (
+                {(adminRole === "student" || adminRole === "basic_user") && (
                   <Alert
                     message="After making payment"
                     description="Kindly upload your payment screenshot below to complete the verification process."
@@ -307,13 +289,33 @@ const PaymentPage = () => {
                   />
                 )}
 
-                {role === "student" && (
+                {(adminRole === "student" || adminRole === "basic_user") && (
                   <Button
                     type="primary"
                     icon={<UploadOutlined />}
                     block
                     size={isMobile ? "middle" : "large"}
-                    onClick={() => setUploadModalOpen(true)}
+                    onClick={async () => {
+                      if (adminRole === "basic_user") {
+                        try {
+                          const res = await dispatch(
+                            assignUserProgramPackage({
+                              userId,
+                              programId,
+                              packageId,
+                            })
+                          ).unwrap();
+
+                          console.log("assignUserProgramPackage Response:", res);
+
+                          setAssignedPackage(res.data);
+                        } catch (err) {
+                          return;
+                        }
+                      }
+
+                      setUploadModalOpen(true);
+                    }}
                     disabled={paymentUploaded}
                   >
                     Upload Payment Screenshot
@@ -329,58 +331,6 @@ const PaymentPage = () => {
                     />
                   </div>
                 )}
-
-                {role === "basic_user" && (
-                  <Space
-                    direction="vertical"
-                    size="middle"
-                    style={{ width: "100%" }}
-                  >
-                    <Button
-                      type="primary"
-                      block
-                      size={isMobile ? "middle" : "large"}
-                      href={`https://wa.me/${adminWhatsApp}`}
-                      target="_blank"
-                      style={{
-                        marginBottom: 12,
-                        height: isMobile ? "auto" : undefined,
-                        padding: isMobile ? "10px 0" : undefined,
-                      }}
-                    >
-                      {isMobile ? (
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            lineHeight: 1.2,
-                          }}
-                        >
-                          <WhatsAppOutlined style={{ fontSize: 18, marginRight: 6 }} />
-                          <span>
-                            Send Screenshot on <br />
-                            WhatsApp
-                          </span>
-                        </div>
-                      ) : (
-                        <>
-                          <WhatsAppOutlined style={{ marginRight: 6 }} />
-                          Send Screenshot on WhatsApp
-                        </>
-                      )}
-                    </Button>
-
-                    <Button
-                      icon={<PhoneOutlined />}
-                      block
-                      size={isMobile ? "middle" : "large"}
-                      href={`tel:${adminPhone}`}
-                    >
-                      Contact Admin
-                    </Button>
-                  </Space>
-                )}
               </div>
             </Col>
 
@@ -395,6 +345,7 @@ const PaymentPage = () => {
         historyList={historyList}
         remainingAmount={remainingAmount}
         historyLoading={historyLoading}
+        assignedPackage={assignedPackage}
         onSuccess={() => setPaymentUploaded(true)}
       />
     </div>
@@ -419,4 +370,3 @@ const Step = ({ text }) => {
 };
 
 export default PaymentPage;
-

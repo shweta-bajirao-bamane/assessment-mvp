@@ -4,7 +4,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import StudentLayout from "./layouts/StudentLayout";
 import StudentDashboard from "./components/student/pages/StudentDashboard";
 import StudentRegister from "./components/StudentRegister";
-import StudentLogin from "./components/StudentLogin";
 import JourneySteps from "./components/student/pages/JourneySteps";
 import Program from "./components/student/pages/Program";
 import FreeContent from "./components/student/pages/FreeContent";
@@ -99,8 +98,7 @@ const App = () => {
 
         {/* =================== STUDENT AUTH ROUTES ===================== */}
         <Route path="/register" element={<StudentRegister />} />
-        {/* <Route path="/" element={<StudentLogin />} /> */}
-        {/* <Route path="/forgot_password" element={<Forgot_Password />} /> 
+              {/* <Route path="/forgot_password" element={<Forgot_Password />} /> 
         <Route path="/reset_password" element={<Reset_Password />} />  */}
         <Route path="program-selection" element={<ProgramSelection />} />
 

@@ -56,3 +56,21 @@ export const getProgramPackageDetailsApi = async (programId, packageId) => {
 };
 
 
+/* ASSIGN PROGRAM & PACKAGE TO BASIC/FREE USER */
+export const assignUserProgramPackageApi = async (
+  userId,
+  programId,
+  packageId
+) => {
+  const response = await axiosInstance.put(
+    `/program-package/user-program-package/${userId}/`,
+    {
+      program: programId,
+      package: packageId,
+    }
+  );
+
+  return response.data;
+};
+
+
