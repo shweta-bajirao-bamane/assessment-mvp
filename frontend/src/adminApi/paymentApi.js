@@ -124,3 +124,13 @@ export const submitStudentPaymentApi = async (studentId, formData) => {
   );
   return response.data;
 };
+
+// ================= SUBMIT PAYMENT by BASIC USER =================
+export const submitBasicUserPaymentApi = async (userId, formData) => {
+  const response = await axiosInstance.post(
+    `/payment/create/basic-user/${userId}/`,
+    formData
+  );
+  
+  return response.data;
+};

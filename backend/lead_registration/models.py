@@ -130,7 +130,7 @@ class StudentProfile(models.Model):
     current_academic_year = models.CharField(max_length=10, blank=True, null=True)
     specialization = models.CharField(max_length=100, blank=True, null=True)
     stream = models.CharField(max_length=100, blank=True, null=True)
-    preferred_counselling_mode = models.CharField(max_length=50, blank=True, null=True,choices=MODECHOICES) 
+    preferred_counselling_mode = models.CharField(max_length=50, choices=MODECHOICES) 
     suggested_stream = models.CharField(max_length=250, blank=True, null=True)
 
     school_college = models.CharField(max_length=200, blank=True, null=True)

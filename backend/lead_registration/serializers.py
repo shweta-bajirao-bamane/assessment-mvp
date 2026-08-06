@@ -440,7 +440,7 @@ class AddUserSerializer(serializers.Serializer):
     current_academic_year = serializers.CharField(required=False, allow_blank=True)
     school_college = serializers.CharField(required=False, allow_blank=True)
     city = serializers.CharField(required=False, allow_blank=True)
-    preferred_counselling_mode = serializers.CharField(required=False, allow_blank=True)
+    preferred_counselling_mode = serializers.CharField(required=True, allow_blank=False, allow_null=False)
 
     # -------------------------
     # Program & Package
@@ -469,6 +469,21 @@ class AddUserSerializer(serializers.Serializer):
     )
     method = serializers.CharField(required=False, allow_blank=True)
     proof_file = serializers.FileField(required=False, allow_null=True)
+    
+    def validate_preferred_counselling_mode(self, value):
+        if value is None:
+            raise serializers.ValidationError(
+                "Preferred counselling mode cannot be null."
+            )
+
+        value = value.strip()
+
+        if not value:
+            raise serializers.ValidationError(
+                "Preferred counselling mode cannot be blank."
+            )
+
+        return value
 
     # -------------------------
     # Email Validation
@@ -939,14 +954,10 @@ class StudentRegistrationSerializer(serializers.Serializer):
     # =========================
     # 👨‍👩 Parent
     # =========================
-    parent_mobile = serializers.CharField(required=True)
-    parent_email = serializers.EmailField(required=True)
-    parent_name = serializers.CharField(required=False, allow_blank=True)
+    # parent_mobile = serializers.CharField(required=True)
+    # parent_email = serializers.EmailField(required=True)
+    # parent_name = serializers.CharField(required=False, allow_blank=True)
     
-#     programs = serializers.PrimaryKeyRelatedField(
-#     queryset=Program.objects.all(),
-#     many=True
-# )
     program = serializers.PrimaryKeyRelatedField(
         queryset=Program.objects.all(),
         many=True, 

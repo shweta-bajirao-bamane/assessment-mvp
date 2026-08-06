@@ -21,13 +21,14 @@ import dayjs from "dayjs";
 import {
   fetchStudentPaymentHistory,
   submitStudentPayment,
+  submitBasicUserPayment,
   resetPaymentState,
 } from "../../../adminSlices/paymentSlice";
 
 const { Option } = Select;
 const { Title } = Typography;
 
-const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAmount, historyLoading }) => {
+const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAmount, historyLoading, assignedPackage }) => {
   const [form] = Form.useForm();
   const dispatch = useDispatch();
 
@@ -39,20 +40,59 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
   const studentId = localStorage.getItem("studentId");
   const latestPayment = historyList?.[historyList.length - 1];
   const paymentStatus = latestPayment?.status;
+  const username = localStorage.getItem("username") || "";
+  const email = localStorage.getItem("userEmail") || "";
+  const adminRole = localStorage.getItem("adminRole") || "";
+  const userId = localStorage.getItem("userId");
 
   useEffect(() => {
-    if (studentName || studentEmail) {
-      form.setFieldsValue({
-        student_profile: `${studentName}\n${studentEmail}`,
+    console.log("historyList", historyList);
+  }, [historyList]);
 
-        package:
-          historyList?.[0]?.programs
+  useEffect(() => {
+    form.setFieldsValue({
+      student_profile: `${studentName || username}\n${studentEmail || email}`,
+
+      package:
+        adminRole === "basic_user"
+          ? assignedPackage?.package_name || ""
+          : historyList?.[0]?.programs
             ?.map((p) => p.package?.name)
             .filter(Boolean)
             .join("\n") || "",
-      });
-    }
-  }, [studentName, studentEmail, historyList, form]);
+
+      preferred_counselling_mode:
+        adminRole === "basic_user"
+          ? assignedPackage?.preferred_counselling_mode || "online"
+          : undefined,
+
+
+    });
+  }, [
+    studentName,
+    studentEmail,
+    historyList,
+    assignedPackage,
+    paymentStatus,
+    remainingAmount,
+    adminRole,
+    form,
+  ]);
+
+
+  // useEffect(() => {
+  //   if (studentName || studentEmail) {
+  //     form.setFieldsValue({
+  //       student_profile: `${studentName}\n${studentEmail}`,
+
+  //       package:
+  //         historyList?.[0]?.programs
+  //           ?.map((p) => p.package?.name)
+  //           .filter(Boolean)
+  //           .join("\n") || "",
+  //     });
+  //   }
+  // }, [studentName, studentEmail, historyList, form]);
 
   useEffect(() => {
     if (paymentStatus === "partial_paid") {
@@ -76,11 +116,15 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
     const formData = new FormData();
 
     // required fields
-    historyList?.[0]?.programs?.forEach((item) => {
-      if (item.package?.id) {
-        formData.append("package", item.package.id);
-      }
-    });
+    if (adminRole === "basic_user") {
+      formData.append("package", assignedPackage.package_id);
+    } else {
+      historyList?.[0]?.programs?.forEach((item) => {
+        if (item.package?.id) {
+          formData.append("package", item.package.id);
+        }
+      });
+    }
     formData.append("amount", values.amount);
     formData.append("payment_type", values.payment_type);
     formData.append("method", values.method);
@@ -108,33 +152,64 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
       // console.log(pair[0], pair[1]);
     }
 
-    dispatch(
-      submitStudentPayment({
-        studentId,
-        payload: formData,
-      })
-    );
+    if (
+      adminRole === "basic_user" &&
+      values.preferred_counselling_mode
+    ) {
+      formData.append(
+        "preferred_counselling_mode",
+        values.preferred_counselling_mode
+      );
+    }
+
+    if (adminRole === "basic_user") {
+      dispatch(
+        submitBasicUserPayment({
+          userId,
+          payload: formData,
+        })
+      );
+    } else {
+      dispatch(
+        submitStudentPayment({
+          studentId,
+          payload: formData,
+        })
+      );
+    }
   };
 
   /* ================= SUCCESS / ERROR ================= */
   useEffect(() => {
     if (submitSuccess) {
+      // Block dashboard until admin verification
+      localStorage.setItem("paymentVerificationPending", "true");
+
+      // Notify other parts of the app (runtime) that payment verification is pending
+      try {
+        window.dispatchEvent(new Event("paymentVerificationPending"));
+      } catch (e) {
+        // ignore
+      }
+
       message.success("Payment submitted successfully");
+
       form.resetFields();
       setFileList([]);
       setPreviewUrl("");
       dispatch(resetPaymentState());
+
       onSuccess?.();
       onClose();
     }
 
     if (submitError) {
-  message.error(
-    submitError?.errors ||
-    submitError?.message ||
-    "Something went wrong"
-  );
-}
+      message.error(
+        submitError?.errors ||
+        submitError?.message ||
+        "Something went wrong"
+      );
+    }
   }, [submitSuccess, submitError]);
 
   return (
@@ -156,6 +231,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
             form.setFieldsValue({
               method: changedValues.payment_type === "online" ? "upi" : "cash",
             });
+            form.validateFields(["proof_file"]);
           }
         }}
       >
@@ -190,6 +266,29 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
           </Col>
         </Row>
 
+        {adminRole === "basic_user" && (
+          <Row gutter={16}>
+            <Col xs={24}>
+              <Form.Item
+                label="Preferred Counselling Mode"
+                name="preferred_counselling_mode"
+
+                rules={[
+                  {
+                    required: true,
+                    message: "Please select the preferred counselling mode",
+                  },
+                ]}
+              >
+                <Select placeholder="Select counselling mode">
+                  <Option value="online">Online</Option>
+                  <Option value="offline">Offline</Option>
+                </Select>
+              </Form.Item>
+            </Col>
+          </Row>
+        )}
+
 
         <Card
           size="small"
@@ -200,8 +299,13 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
             border: "1px solid #ffd591",
           }}
         >
-          <strong>Remaining Amount:</strong>{" "}
-          {historyLoading ? "Loading..." : `₹ ${remainingAmount}`}
+          <strong>
+            {adminRole === "basic_user" ? "Package Price:" : "Remaining Amount:"}
+          </strong>{" "}
+          ₹
+          {adminRole === "basic_user"
+            ? assignedPackage?.price ?? 0
+            : remainingAmount}
         </Card>
 
 
@@ -237,9 +341,29 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
                       );
                     }
 
-                    if (numericValue > remainingAmount) {
+                    const isEngineering =
+                      assignedPackage?.program_name?.toLowerCase() === "engineering";
+
+                    const maxAmount =
+                      adminRole === "basic_user"
+                        ? Number(assignedPackage?.price || 0)
+                        : Number(remainingAmount || 0);
+
+                    // Cannot exceed package price
+                    if (numericValue > maxAmount) {
                       return Promise.reject(
-                        `Amount cannot exceed ₹${remainingAmount}`
+                        `Amount cannot exceed ₹${maxAmount}`
+                      );
+                    }
+
+                    // Engineering users must pay the full amount
+                    if (
+                      adminRole === "basic_user" &&
+                      isEngineering &&
+                      numericValue !== maxAmount
+                    ) {
+                      return Promise.reject(
+                        `Engineering program requires full payment of ₹${maxAmount}`
                       );
                     }
 
@@ -323,66 +447,93 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
         {/* ===== FILE UPLOAD ===== */}
         <Title level={5}>Upload Receipt</Title>
 
-        <Card
-          size="small"
-          style={{
-            borderRadius: 12,
-            border: "1px dashed #d9d9d9",
-          }}
+        <Form.Item
+          label="Upload Receipt"
+          name="proof_file"
+          valuePropName="fileList"
+          getValueFromEvent={(e) => e?.fileList}
+          rules={[
+            ({ getFieldValue }) => ({
+              validator(_, value) {
+                if (
+                  getFieldValue("payment_type") === "online" &&
+                  (!value || value.length === 0)
+                ) {
+                  return Promise.reject(
+                    new Error("Please upload the payment receipt")
+                  );
+                }
+
+                return Promise.resolve();
+              },
+            }),
+          ]}
         >
-          <div
+          <Card
+            size="small"
             style={{
-              display: "flex",
-              flexDirection: window.innerWidth < 768 ? "column" : "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 20,
+              borderRadius: 12,
+              border: "1px dashed #d9d9d9",
             }}
           >
-            {/* LEFT - PREVIEW */}
-            <div style={{ textAlign: "center", flex: 1 }}>
-              {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="preview"
-                  style={{
-                    width: 180,
-                    height: 180,
-                    objectFit: "cover",
-                    borderRadius: 10,
+            <div
+              style={{
+                display: "flex",
+                flexDirection: window.innerWidth < 768 ? "column" : "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 20,
+              }}
+            >
+              {/* LEFT - PREVIEW */}
+              <div style={{ textAlign: "center", flex: 1 }}>
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="preview"
+                    style={{
+                      width: 180,
+                      height: 180,
+                      objectFit: "cover",
+                      borderRadius: 10,
+                    }}
+                  />
+                ) : (
+                  <Empty description="No receipt uploaded" />
+                )}
+              </div>
+
+              {/* RIGHT - BUTTON */}
+              <div style={{ textAlign: "right" }}>
+                <Upload
+                  beforeUpload={() => false}
+                  maxCount={1}
+                  showUploadList={false}
+                  fileList={fileList}
+                  onChange={({ fileList }) => {
+                    setFileList(fileList);
+
+                    form.setFieldsValue({
+                      proof_file: fileList,
+                    });
+
+                    if (fileList[0]?.originFileObj) {
+                      setPreviewUrl(
+                        URL.createObjectURL(fileList[0].originFileObj)
+                      );
+                    } else {
+                      setPreviewUrl("");
+                    }
                   }}
-                />
-              ) : (
-                <Empty description="No receipt uploaded" />
-              )}
+                >
+                  <Button icon={<UploadOutlined />} type="primary">
+                    Upload Receipt
+                  </Button>
+                </Upload>
+              </div>
             </div>
-
-            {/* RIGHT - BUTTON */}
-            <div style={{ textAlign: "right" }}>
-              <Upload
-                beforeUpload={() => false}
-                maxCount={1}
-                showUploadList={false}
-                fileList={fileList}
-                onChange={({ fileList }) => {
-                  setFileList(fileList);
-
-                  if (fileList[0]?.originFileObj) {
-                    setPreviewUrl(
-                      URL.createObjectURL(fileList[0].originFileObj)
-                    );
-                  } else {
-                    setPreviewUrl("");
-                  }
-                }}
-              >
-                <Button icon={<UploadOutlined />} type="primary">
-                  Upload Receipt
-                </Button>
-              </Upload>
-            </div>
-          </div>
-        </Card>
+          </Card>
+        </Form.Item>
       </Form>
     </Modal>
   );

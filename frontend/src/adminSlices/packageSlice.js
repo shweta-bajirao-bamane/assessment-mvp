@@ -7,6 +7,7 @@ import {
   getPackagesByProgramApi,
   getProgramPackageDetailsApi,
   getPackagesByMultipleProgramsApi,
+  assignUserProgramPackageApi,
 } from "../adminApi/packageApi";
 
 /* FETCH ALL PACKAGES */
@@ -95,6 +96,24 @@ export const fetchProgramPackageDetails = createAsyncThunk(
   }
 );
 
+/* ASSIGN PROGRAM PACKAGE TO USER */
+export const assignUserProgramPackage = createAsyncThunk(
+  "packages/assignUserProgramPackage",
+  async ({ userId, programId, packageId }, { rejectWithValue }) => {
+    try {
+      return await assignUserProgramPackageApi(
+        userId,
+        programId,
+        packageId
+      );
+    } catch (error) {
+      return rejectWithValue(
+        error?.response?.data || "Failed to assign package"
+      );
+    }
+  }
+);
+
 const packageSlice = createSlice({
   name: "packages",
   initialState: {
@@ -103,6 +122,10 @@ const packageSlice = createSlice({
     loading: false,
     error: null,
     selectedPackage: null,
+
+    assignLoading: false,
+    assignSuccess: false,
+    assignError: null,
   },
   reducers: {
     /* ✅ NOW clearPackages EXISTS */
@@ -199,7 +222,22 @@ const packageSlice = createSlice({
       .addCase(fetchProgramPackageDetails.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
-      });
+      })
+
+      /* ASSIGN USER PROGRAM PACKAGE */
+      .addCase(assignUserProgramPackage.pending, (state) => {
+        state.assignLoading = true;
+        state.assignSuccess = false;
+        state.assignError = null;
+      })
+      .addCase(assignUserProgramPackage.fulfilled, (state) => {
+        state.assignLoading = false;
+        state.assignSuccess = true;
+      })
+      .addCase(assignUserProgramPackage.rejected, (state, action) => {
+        state.assignLoading = false;
+        state.assignError = action.payload;
+      })
   },
 });
 

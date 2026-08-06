@@ -8,7 +8,6 @@ import {
   Typography,
   Row,
   Col,
-  DatePicker,
   Select,
   Divider,
   ConfigProvider,
@@ -42,15 +41,10 @@ const StudentRegister = () => {
   const [form] = Form.useForm();
 
   // State
-  // const [parentMode, setParentMode] = useState("compact");
-  const [parentExists, setParentExists] = useState(null);
   const [otpSent, setOtpSent] = useState(false);
   const [otpVerified, setOtpVerified] = useState(false);
   const [otpValue, setOtpValue] = useState("");
-  const [parentMobileValue, setParentMobileValue] = useState("");
-  const [parentEmailValue, setParentEmailValue] = useState("");
-  const [specializationOptions, setSpecializationOptions] = useState([]);
-  const [parentNameFromApi, setParentNameFromApi] = useState("");
+  const [lastSentEmail, setLastSentEmail] = useState(null);
 
   const selectedProgram = Form.useWatch("program", form);
 
@@ -70,26 +64,14 @@ const StudentRegister = () => {
       : selectedProgram === handHoldingProgramId
     : false;
 
-  const { streamList, loading: streamsLoading } = useSelector(
-    (state) => state.streams
-  );
+  // Streams are no longer collected in this form, but the fetch is kept
+  // in case other parts of the app still rely on this data being loaded.
+  useSelector((state) => state.streams);
 
   const [classOptions] = useState([
     "8", "9", "10", "11", "12", "Engineering", "Medical",
     "Law", "Design", "Commerce", "Arts", "BBA", "UG", "PG", "Others",
   ]);
-
-  const specializationMap = {
-    "11": ["PCM (Physics, Chemistry, Mathematics)", "PCB (Physics, Chemistry, Biology)", "PCMB", "Commerce", "Arts / Humanities"],
-    "12": ["PCM (Physics, Chemistry, Mathematics)", "PCB (Physics, Chemistry, Biology)", "PCMB", "Commerce", "Arts / Humanities"],
-    "Engineering": ["Computer Science Engineering (CSE)", "Information Technology (IT)", "AI/ML", "Data Science", "Electronics & Telecommunication (ENTC)"],
-    "Medical": ["MBBS", "BDS (Dental)", "BAMS (Ayurveda)", "BHMS (Homeopathy)", "BPT (Physiotherapy)"],
-    "Law": ["Criminal Law", "Corporate Law", "Civil Law", "Constitutional Law"],
-    "Design": ["Fashion Design", "Interior Design", "Graphic Design", "UI/UX Design"],
-    "Commerce": ["B.Com General", "B.Com Accounting", "B.Com Finance", "CA", "CS"],
-    "Arts": ["BA English", "BA Psychology", "BA Sociology", "BA History"],
-    "BBA": ["Finance", "Marketing", "HR", "International Business"],
-  };
 
   // Fetch programs and streams
   useEffect(() => {
@@ -102,9 +84,6 @@ const StudentRegister = () => {
     return () => dispatch(resetOtpState());
   }, [dispatch]);
 
-  // Helper
-  // const canSendOtp =
-  //   parentMobileValue.length === 10 && parentEmailValue && !otpVerified && !otpSent;
   const studentEmail = Form.useWatch("email", form);
 
   const canSendOtp =
@@ -112,35 +91,18 @@ const StudentRegister = () => {
     !otpVerified &&
     !otpSent;
 
+  // Reset OTP state when the email is changed after sending/verification
+  useEffect(() => {
+    if (!studentEmail) return;
+
+    if (lastSentEmail && studentEmail !== lastSentEmail) {
+      setOtpSent(false);
+      setOtpVerified(false);
+      setOtpValue("");
+    }
+  }, [studentEmail, lastSentEmail]);
+
   // Handlers
-  const handleParentCheck = () => {
-    const mobile = parentMobileValue;
-    const email = parentEmailValue;
-
-    if (!mobile || mobile.length !== 10) {
-      message.error("Please enter a valid 10 digit mobile number");
-      return;
-    }
-    if (!email) {
-      message.error("Please enter parent email");
-      return;
-    }
-
-    dispatch(sendOtp({ student_email: form.getFieldValue("email"), }))
-      .unwrap()
-      .then((res) => {
-        setOtpSent(true);
-        message.success(res.message || "OTP sent successfully");
-        if (res.parent_exists === false) {
-          setParentMode("full");
-          setParentExists(false);
-        } else {
-          setParentExists(true);
-        }
-      })
-      .catch((err) => message.error(err));
-  };
-
   const handleSendOtp = () => {
     const studentEmail = form.getFieldValue("email");
 
@@ -157,6 +119,7 @@ const StudentRegister = () => {
       .unwrap()
       .then((res) => {
         setOtpSent(true);
+        setLastSentEmail(studentEmail);
         message.success(res.message || "OTP sent successfully");
       })
       .catch((err) => message.error(err));
@@ -164,15 +127,9 @@ const StudentRegister = () => {
 
   const handleVerifyOtp = () => {
     const studentEmail = form.getFieldValue("email");
-    const parentEmail = form.getFieldValue("parentEmail");
 
     if (!studentEmail) {
       message.error("Enter student email");
-      return;
-    }
-
-    if (!parentEmail) {
-      message.error("Enter parent email");
       return;
     }
 
@@ -184,33 +141,12 @@ const StudentRegister = () => {
     dispatch(
       verifyOtpRegister({
         student_email: studentEmail,
-        parent_email: parentEmail,
         otp: otpValue,
       })
     )
       .unwrap()
       .then((res) => {
         setOtpVerified(true);
-
-        // save parent existence
-        setParentExists(res.parent_exists);
-
-        // Existing Parent
-        if (res.parent_exists === true) {
-          setParentNameFromApi(res.parent_name || "");
-
-          form.setFieldsValue({
-            parentName: res.parent_name || "",
-          });
-        }
-
-        // New Parent
-        if (res.parent_exists === false) {
-          form.setFieldsValue({
-            parentName: "",
-          });
-        }
-
         message.success(res.message || "OTP verified successfully");
       })
       .catch((err) => message.error(err));
@@ -228,7 +164,6 @@ const StudentRegister = () => {
     if (isHandHolding) {
       const formData = new FormData();
 
-      // split name safely
       const firstName = values.firstName || "";
       const lastName = values.lastName || "";
 
@@ -248,7 +183,6 @@ const StudentRegister = () => {
       formData.append("password", values.password || "");
       formData.append("confirm_password", values.confirmPassword || "");
 
-      // optional (if needed by backend)
       const programValue = Array.isArray(values.program)
         ? JSON.stringify(values.program)
         : values.program;
@@ -267,21 +201,15 @@ const StudentRegister = () => {
 
     // 👉 NORMAL FLOW (existing logic)
     if (!otpVerified) {
-      message.error("Please verify parent mobile before creating account");
+      message.error("Please verify your student email before creating account");
       return;
     }
 
     const payload = {
       student_name: `${values.firstName} ${values.lastName}`,
-      dob: values.dob ? values.dob.format("YYYY-MM-DD") : null,
       student_email: values.email,
       student_mobile: values.mobile || "",
       study_class: values.class,
-      specialization: values.specialization || "",
-      stream: values.stream || "",
-      parent_mobile: values.parentMobile,
-      parent_email: values.parentEmail,
-      parent_name: values.parentName,
       program: Array.isArray(values.program)
         ? values.program
         : [values.program],
@@ -297,37 +225,6 @@ const StudentRegister = () => {
       })
       .catch((err) => message.error(err));
   };
-
-  // const onFinish = (values) => {
-  //   if (!otpVerified) {
-  //     message.error("Please verify parent mobile before creating account");
-  //     return;
-  //   }
-
-  //   const payload = {
-  //     student_name: values.studentName,
-  //     dob: values.dob ? values.dob.format("YYYY-MM-DD") : null,
-  //     student_email: values.email,
-  //     student_mobile: values.mobile || "",
-  //     study_class: values.class,
-  //     specialization: values.specialization || "",
-  //     stream: values.stream || "",
-  //     parent_mobile: values.parentMobile,
-  //     parent_email: values.parentEmail,
-  //     parent_name: values.parentName,
-  //     program: programList.find((p) => p.name === values.program)?.id,
-  //     password: values.password,
-  //     confirm_password: values.confirmPassword,
-  //   };
-
-  //   dispatch(studentRegister(payload))
-  //     .unwrap()
-  //     .then((res) => {
-  //       message.success(res.message || "Account created successfully");
-  //       navigate("/");
-  //     })
-  //     .catch((err) => message.error(err));
-  // };
 
   return (
     <ConfigProvider theme={adminTheme}>
@@ -402,63 +299,30 @@ const StudentRegister = () => {
                 form={form}
                 layout="vertical"
                 onFinish={onFinish}
-                onValuesChange={(changedValues) => {
-                  if (changedValues.parentMobile !== undefined) {
-                    const newMobile = changedValues.parentMobile || "";
-                    setParentMobileValue(newMobile);
-
-                    // 🔄 Reset OTP flow if mobile changed after sending OTP
-                    if (otpSent) {
-                      setOtpSent(false);
-                      setOtpVerified(false);
-                      setOtpValue("");
-                    }
-                  }
-
-                  if (changedValues.parentEmail !== undefined) {
-                    const newEmail = changedValues.parentEmail || "";
-                    setParentEmailValue(newEmail);
-
-                    // 🔄 Reset OTP flow if email changed after sending OTP
-                    if (otpSent) {
-                      setOtpSent(false);
-                      setOtpVerified(false);
-                      setOtpValue("");
-                    }
-                  }
-                }}
                 style={{ marginTop: 28 }}
               >
-
-
-
                 {/* 🔥 PROGRAM FIRST */}
                 <Divider orientation="left">Select Program</Divider>
 
                 <Row gutter={16}>
                   <Col md={24}>
                     <Form.Item label="Interested Program" name="program" rules={[{ required: true }]}>
-                      <Select
-                        key={hideParentSection ? "single" : "multiple"}  // ✅ forces remount on mode change
-                        size="large"
-                        mode={hideParentSection ? undefined : "multiple"}
-                        placeholder={programsLoading ? "Loading programs..." : "Select Interested Programs"}
-                        loading={programsLoading}
-                        allowClear
-                        onChange={(value) => {
-                          // When switching to HH (single), clear field then set
-                          if (value === handHoldingProgramId ||
-                            (Array.isArray(value) && value.includes(handHoldingProgramId))) {
-                            form.setFieldsValue({ program: handHoldingProgramId });
-                          }
-                        }}
-                      >
-                        {programList.map((program) => (
-                          <Option key={program.id} value={program.id}>
-                            {program.name}
-                          </Option>
-                        ))}
-                      </Select>
+                    <Select
+  size="large"
+  placeholder={
+    programsLoading
+      ? "Loading programs..."
+      : "Select Interested Program"
+  }
+  loading={programsLoading}
+  allowClear
+>
+  {programList.map((program) => (
+    <Option key={program.id} value={program.id}>
+      {program.name}
+    </Option>
+  ))}
+</Select>
                     </Form.Item>
                   </Col>
                 </Row>
@@ -486,7 +350,6 @@ const StudentRegister = () => {
                   </Col>
                 </Row>
 
-
                 {hideParentSection && (
                   <Row gutter={16}>
                     <Col xs={24} md={12}>
@@ -511,98 +374,44 @@ const StudentRegister = () => {
                   </Row>
                 )}
                 {!hideParentSection && (
-                  <>
-                    <Row gutter={16}>
-                      <Col xs={24} md={12}>
-                        <Form.Item label="Date of Birth" name="dob">
-                          <DatePicker size="large" style={{ width: "100%" }} />
-                        </Form.Item>
-                      </Col>
+                  <Row gutter={16}>
+                    <Col xs={24} md={12}>
+                      <Form.Item
+                        label="Email"
+                        name="email"
+                        rules={[{ type: "email", required: true }]}
+                      >
+                        <Input size="large" prefix={<MailOutlined />} />
+                      </Form.Item>
+                    </Col>
 
-                      <Col xs={24} md={12}>
-                        <Form.Item
-                          label="Email"
-                          name="email"
-                          rules={[{ type: "email", required: true }]}
-                        >
-                          <Input size="large" prefix={<MailOutlined />} />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-
-                    <Row gutter={16}>
-                      <Col xs={24} md={12}>
-                        <Form.Item label="Mobile Number" name="mobile">
-                          <Input size="large" prefix={<PhoneOutlined />} maxLength={10} />
-                        </Form.Item>
-                      </Col>
-
-                      {!hideParentSection && (
-                        <Col xs={24} md={12}>
-                          <Form.Item
-                            label="Class"
-                            name="class"
-                            rules={[{ required: true }]}
-                          >
-                            <Select
-                              size="large"
-                              placeholder="Select Class"
-                              onChange={(value) => {
-                                const specs = specializationMap[value] || [];
-                                setSpecializationOptions(specs);
-                                form.setFieldsValue({ specialization: undefined });
-                              }}
-                            >
-                              {classOptions.map((cls) => (
-                                <Option key={cls} value={cls}>
-                                  {cls}
-                                </Option>
-                              ))}
-                            </Select>
-                          </Form.Item>
-                        </Col>
-                      )}
-                    </Row>
-                  </>
+                    <Col xs={24} md={12}>
+                      <Form.Item label="Mobile Number" name="mobile">
+                        <Input size="large" prefix={<PhoneOutlined />} maxLength={10} />
+                      </Form.Item>
+                    </Col>
+                  </Row>
                 )}
 
-
-
-                <Row gutter={16}>
-                  {!hideParentSection && (
-                    <Col md={12}>
-                      <Form.Item label="Specialization" name="specialization">
-                        <Select size="large" placeholder="Select Specialization" disabled={specializationOptions.length === 0}>
-                          {specializationOptions.map((spec) => (
-                            <Option key={spec} value={spec}>
-                              {spec}
+                {!hideParentSection && (
+                  <Row gutter={16}>
+                    <Col xs={24} md={12}>
+                      <Form.Item
+                        label="Class"
+                        name="class"
+                        rules={[{ required: true }]}
+                      >
+                        <Select size="large" placeholder="Select Class">
+                          {classOptions.map((cls) => (
+                            <Option key={cls} value={cls}>
+                              {cls}
                             </Option>
                           ))}
                         </Select>
                       </Form.Item>
                     </Col>
-                  )}
-
-                  {!hideParentSection && (
-                    <Col md={12}>
-                      <Form.Item label="Current Stream" name="stream">
-                        <Select
-                          size="large"
-                          placeholder={streamsLoading ? "Loading streams..." : "Select Stream"}
-                          loading={streamsLoading}
-                          allowClear
-                        >
-                          {streamList.map((stream) => (
-                            <Option key={stream.id} value={stream.name}>
-                              {stream.name}
-                            </Option>
-                          ))}
-                        </Select>
-                      </Form.Item>
-                    </Col>
-                  )}
-
-                </Row>
+                  </Row>
+                )}
 
                 <Row gutter={16}>
                   <Col md={12}>
@@ -630,64 +439,9 @@ const StudentRegister = () => {
                   </Col>
                 </Row>
 
+                {/* OTP verification for student email — parent details removed, functionality preserved */}
                 {!hideParentSection && (
                   <>
-                    <Divider orientation="left">Parent Details</Divider>
-
-                    {/* Parent Mobile & Email */}
-                    <Row gutter={16}>
-                      <Col md={12}>
-                        <Form.Item
-                          label="Mobile Number (WhatsApp)"
-                          name="parentMobile"
-                          rules={[
-                            { required: true, message: "Parent mobile number is required" }
-                          ]}
-                        >
-                          <Input size="large" prefix={<PhoneOutlined />} maxLength={10} />
-                        </Form.Item>
-                      </Col>
-
-                      <Col md={12}>
-                        <Form.Item
-                          label="Email"
-                          name="parentEmail"
-                          rules={[
-                            { required: true, message: "Parent email is required" },
-                            { type: "email", message: "Enter a valid email address" }
-                          ]}
-                        >
-                          <Input size="large" prefix={<MailOutlined />} />
-                        </Form.Item>
-                      </Col>
-                    </Row>
-
-                    {/* Full Parent Mode */}
-                    {otpVerified && (
-                      <Form.Item
-                        label="Parent Name"
-                        name="parentName"
-                        rules={[
-                          {
-                            required: true,
-                            message: "Please enter parent name",
-                          },
-                        ]}
-                      >
-                        <Input
-                          size="large"
-                          prefix={<UserOutlined />}
-                          placeholder={
-                            parentExists
-                              ? "Parent name"
-                              : "Enter parent name"
-                          }
-                          disabled={parentExists === true}
-                        />
-                      </Form.Item>
-                    )}
-
-                    {/* Send OTP Button */}
                     {canSendOtp && (
                       <Button
                         type="primary"
@@ -698,7 +452,6 @@ const StudentRegister = () => {
                       </Button>
                     )}
 
-                    {/* OTP Verification */}
                     {otpSent && !otpVerified && (
                       <>
                         <div
@@ -749,12 +502,6 @@ const StudentRegister = () => {
                       </>
                     )}
 
-                    {/* {otpVerified && (
-                      <Text type="success" style={{ display: "block", marginTop: 12 }}>
-                        Student Email verified ✓
-                      </Text>
-                    )} */}
-
                     {otpVerified && (
                       <div
                         style={{
@@ -782,6 +529,7 @@ const StudentRegister = () => {
                     )}
                   </>
                 )}
+
                 <Divider />
 
                 <Button type="primary" htmlType="submit" block size="large" loading={registerLoading} disabled={hideParentSection ? false : !otpVerified}>

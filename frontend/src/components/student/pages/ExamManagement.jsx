@@ -11,7 +11,8 @@ import {
   Badge,
   ConfigProvider,
   theme,
-  message
+  message,
+  Modal,
 } from "antd";
 import {
   ClockCircleOutlined,
@@ -108,15 +109,28 @@ const ExamManagement = () => {
     setInstructionsModalVisible(true);
   };
 
-  // MARK COMPLETED
-  const handleMarkCompleted = async () => {
-    try {
-      await dispatch(sendExamForApproval(studentId)).unwrap();
-      setExamStatus("pending_approval");
-      message.success("Exam sent for admin approval!");
-    } catch (error) {
-      message.error("Failed to send for approval");
-    }
+    const handleMarkCompleted = () => {
+    Modal.confirm({
+      title: "Mark Exam as Completed?",
+      content:
+        "Once you mark the exam as completed, it will be submitted for admin approval and you won't be able to continue or modify the exam. Are you sure you want to proceed?",
+      okText: "Yes, Mark as Completed",
+      cancelText: "Cancel",
+      okType: "primary",
+      centered: true,
+      closable: true,
+      maskClosable: true,
+
+      onOk: async () => {
+        try {
+          await dispatch(sendExamForApproval(studentId)).unwrap();
+          setExamStatus("pending_approval");
+          message.success("Exam sent for admin approval!");
+        } catch (error) {
+          message.error("Failed to send for approval");
+        }
+      },
+    });
   };
 
   const { token } = theme.useToken();
@@ -382,7 +396,7 @@ const ExamManagement = () => {
                       >
                         Mark as Completed
                       </Button>
-                 
+
 
                       {/* Important instruction note */}
                       <div
