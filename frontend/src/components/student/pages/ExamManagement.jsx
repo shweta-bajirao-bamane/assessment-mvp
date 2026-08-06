@@ -109,7 +109,7 @@ const ExamManagement = () => {
     setInstructionsModalVisible(true);
   };
 
-  const handleMarkCompleted = () => {
+    const handleMarkCompleted = () => {
     Modal.confirm({
       title: "Mark Exam as Completed?",
       content:

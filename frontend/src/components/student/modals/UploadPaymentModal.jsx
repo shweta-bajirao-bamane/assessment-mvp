@@ -231,6 +231,7 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
             form.setFieldsValue({
               method: changedValues.payment_type === "online" ? "upi" : "cash",
             });
+            form.validateFields(["proof_file"]);
           }
         }}
       >
@@ -446,66 +447,93 @@ const UploadPaymentModal = ({ open, onClose, onSuccess, historyList, remainingAm
         {/* ===== FILE UPLOAD ===== */}
         <Title level={5}>Upload Receipt</Title>
 
-        <Card
-          size="small"
-          style={{
-            borderRadius: 12,
-            border: "1px dashed #d9d9d9",
-          }}
+        <Form.Item
+          label="Upload Receipt"
+          name="proof_file"
+          valuePropName="fileList"
+          getValueFromEvent={(e) => e?.fileList}
+          rules={[
+            ({ getFieldValue }) => ({
+              validator(_, value) {
+                if (
+                  getFieldValue("payment_type") === "online" &&
+                  (!value || value.length === 0)
+                ) {
+                  return Promise.reject(
+                    new Error("Please upload the payment receipt")
+                  );
+                }
+
+                return Promise.resolve();
+              },
+            }),
+          ]}
         >
-          <div
+          <Card
+            size="small"
             style={{
-              display: "flex",
-              flexDirection: window.innerWidth < 768 ? "column" : "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 20,
+              borderRadius: 12,
+              border: "1px dashed #d9d9d9",
             }}
           >
-            {/* LEFT - PREVIEW */}
-            <div style={{ textAlign: "center", flex: 1 }}>
-              {previewUrl ? (
-                <img
-                  src={previewUrl}
-                  alt="preview"
-                  style={{
-                    width: 180,
-                    height: 180,
-                    objectFit: "cover",
-                    borderRadius: 10,
+            <div
+              style={{
+                display: "flex",
+                flexDirection: window.innerWidth < 768 ? "column" : "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 20,
+              }}
+            >
+              {/* LEFT - PREVIEW */}
+              <div style={{ textAlign: "center", flex: 1 }}>
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="preview"
+                    style={{
+                      width: 180,
+                      height: 180,
+                      objectFit: "cover",
+                      borderRadius: 10,
+                    }}
+                  />
+                ) : (
+                  <Empty description="No receipt uploaded" />
+                )}
+              </div>
+
+              {/* RIGHT - BUTTON */}
+              <div style={{ textAlign: "right" }}>
+                <Upload
+                  beforeUpload={() => false}
+                  maxCount={1}
+                  showUploadList={false}
+                  fileList={fileList}
+                  onChange={({ fileList }) => {
+                    setFileList(fileList);
+
+                    form.setFieldsValue({
+                      proof_file: fileList,
+                    });
+
+                    if (fileList[0]?.originFileObj) {
+                      setPreviewUrl(
+                        URL.createObjectURL(fileList[0].originFileObj)
+                      );
+                    } else {
+                      setPreviewUrl("");
+                    }
                   }}
-                />
-              ) : (
-                <Empty description="No receipt uploaded" />
-              )}
+                >
+                  <Button icon={<UploadOutlined />} type="primary">
+                    Upload Receipt
+                  </Button>
+                </Upload>
+              </div>
             </div>
-
-            {/* RIGHT - BUTTON */}
-            <div style={{ textAlign: "right" }}>
-              <Upload
-                beforeUpload={() => false}
-                maxCount={1}
-                showUploadList={false}
-                fileList={fileList}
-                onChange={({ fileList }) => {
-                  setFileList(fileList);
-
-                  if (fileList[0]?.originFileObj) {
-                    setPreviewUrl(
-                      URL.createObjectURL(fileList[0].originFileObj)
-                    );
-                  } else {
-                    setPreviewUrl("");
-                  }
-                }}
-              >
-                <Button icon={<UploadOutlined />} type="primary">
-                  Upload Receipt
-                </Button>
-              </Upload>
-            </div>
-          </div>
-        </Card>
+          </Card>
+        </Form.Item>
       </Form>
     </Modal>
   );
