@@ -11,6 +11,7 @@ import {
   Input,
   Button,
   message,
+  Tooltip,
 } from "antd";
 import { UserOutlined, MailOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -108,24 +109,32 @@ const ViewRequestModal = ({
       onCancel={onClose}
       width={1400}
       centered
-      footer={
-        isEditMode &&
-        data?.status !== "not_started" &&
-        answers?.length > 0 && (
-          <div style={{ textAlign: "right" }}>
-            <Button onClick={onClose} style={{ marginRight: 8 }}>
-              Cancel
-            </Button>
-            <Button
-              type="primary"
-              onClick={handleSave}
-              loading={updateLoading}
-            >
-              Save Changes
-            </Button>
-          </div>
-        )
-      }
+     footer={
+  isEditMode && answers?.length > 0 && (
+    <div style={{ textAlign: "right" }}>
+      <Button onClick={onClose} style={{ marginRight: 8 }}>
+        Cancel
+      </Button>
+
+      <Tooltip
+        title={
+          data?.status === "not_started"
+            ? "Responses cannot be edited until the assessment has been started."
+            : ""
+        }
+      >
+        <Button
+          type="primary"
+          onClick={handleSave}
+          loading={updateLoading}
+          disabled={data?.status === "not_started"}
+        >
+          Save Changes
+        </Button>
+      </Tooltip>
+    </div>
+  )
+}
       styles={{
         body: {
           padding: 12,
