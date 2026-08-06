@@ -851,7 +851,7 @@ class StudentListSerializer(serializers.ModelSerializer):
         return upp.package.aptitude_test
         
     def get_preferred_counselling_mode(self, obj):
-        return obj.preferred_counselling_mode if obj.preferred_counselling_mode else "Not Specified"
+        return obj.preferred_counselling_mode if obj.preferred_counselling_mode else " "
 
     def get_student_name(self, obj):
         return f"{obj.user.first_name} {obj.user.last_name}"
@@ -890,33 +890,46 @@ class StudentListSerializer(serializers.ModelSerializer):
         )
 
 
+    # def get_payment_status(self, obj):
+    #     upp = (
+    #         UserProgramPackage.objects
+    #         .filter(user=obj.user)
+    #         .select_related("package")
+    #         .last()
+    #     )
+
+    #     if not upp or not upp.package:
+    #         return "not_paid"
+
+    #     package_price = upp.package.price or 0
+
+    #     # 🔥 Sum ALL payments (previous + current)
+    #     total_paid = (
+    #         Payment.objects
+    #         .filter(user=obj.user)
+    #         .aggregate(total=Sum("amount"))["total"]
+    #         or 0
+    #     )
+
+    #     if total_paid == 0:
+    #         return "not_paid"
+    #     elif total_paid < package_price:
+    #         return "partial_paid"
+    #     else:
+    #         return "fully_paid"
+    
     def get_payment_status(self, obj):
-        upp = (
-            UserProgramPackage.objects
-            .filter(user=obj.user)
-            .select_related("package")
-            .last()
-        )
-
-        if not upp or not upp.package:
-            return "not_paid"
-
-        package_price = upp.package.price or 0
-
-        # 🔥 Sum ALL payments (previous + current)
-        total_paid = (
+        payment = (
             Payment.objects
             .filter(user=obj.user)
-            .aggregate(total=Sum("amount"))["total"]
-            or 0
+            .order_by("-created_at")
+            .first()
         )
 
-        if total_paid == 0:
+        if not payment:
             return "not_paid"
-        elif total_paid < package_price:
-            return "partial_paid"
-        else:
-            return "fully_paid"
+
+        return payment.status
     
     def get_payment_type(self, obj):
         payment = Payment.objects.filter(user=obj.user).order_by("-created_at").first()
