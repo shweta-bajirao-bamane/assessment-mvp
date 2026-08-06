@@ -12,6 +12,7 @@ import {
   sendPaymentReminderApi,
   fetchPaymentReceiptApi,
   submitStudentPaymentApi,
+   submitBasicUserPaymentApi,
 } from "../adminApi/paymentApi";
 
 /* ================= SUBMIT PAYMENT ================= */
@@ -191,6 +192,19 @@ export const submitStudentPayment = createAsyncThunk(
       return await submitStudentPaymentApi(studentId, payload);
     } catch (error) {
       return rejectWithValue(error.response?.data || "Payment failed");
+    }
+  }
+);
+
+export const submitBasicUserPayment = createAsyncThunk(
+  "payment/submitBasicUserPayment",
+  async ({ userId, payload }, { rejectWithValue }) => {
+    try {
+      return await submitBasicUserPaymentApi(userId, payload);
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data || "Payment failed"
+      );
     }
   }
 );
@@ -599,6 +613,19 @@ const paymentSlice = createSlice({
   state.submitSuccess = true;
 })
 .addCase(submitStudentPayment.rejected, (state, action) => {
+  state.submitLoading = false;
+  state.submitError = action.payload;
+})
+
+.addCase(submitBasicUserPayment.pending, (state) => {
+  state.submitLoading = true;
+  state.submitError = null;
+})
+.addCase(submitBasicUserPayment.fulfilled, (state) => {
+  state.submitLoading = false;
+  state.submitSuccess = true;
+})
+.addCase(submitBasicUserPayment.rejected, (state, action) => {
   state.submitLoading = false;
   state.submitError = action.payload;
 })

@@ -107,7 +107,7 @@ const ProgramSelection = () => {
       localStorage.setItem("selectedPackageId", onlyProgram.package_id);
       localStorage.setItem("selectedPackage", onlyProgram.package_name);
 
-      navigate("/student/student-profile");
+      navigate("/student/dashboard");
     }
   }, [dispatch, navigate, programs]);
 

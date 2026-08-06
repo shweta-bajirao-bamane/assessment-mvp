@@ -68,7 +68,7 @@ const AdminLogin = () => {
             localStorage.setItem("selectedProgram", onlyProgram.program_name);
             localStorage.setItem("selectedPackageId", onlyProgram.package_id);
             localStorage.setItem("selectedPackage", onlyProgram.package_name);
-            navigate("/student/student-profile");
+            navigate("/student/dashboard");
           } else {
             navigate("/program-selection");
           }
